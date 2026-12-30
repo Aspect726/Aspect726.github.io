@@ -62,3 +62,10 @@ test('imports check their contents and a backup restores everything once', async
   assert.match((await importText(t, exportAll(s))).say, /already here/);
   for (const bad of ['hello', '{}', '{"type":"marks","marks":[{"q":99,"score":1}]}', '{"type":"marks","marks":[{"q":1,"score":9}]}', '{"type":"scores","scores":[{"title":"x"}]}']) assert.throws(() => readImport(bad));
 });
+
+test('every skill has something to play with, and every world can be drawn', async () => {
+  const { hasToy } = await import('../app/explore.js'), { WORLDS, BUDDIES, sceneSvg, buddySvg } = await import('../app/worlds.js');
+  for (const s of SKILLS) assert.ok(hasToy(s.id), s.id);
+  assert.ok(WORLDS.some(w => w.need === 0));
+  for (const svg of [...WORLDS.map(sceneSvg), ...BUDDIES.flatMap(b => ['idle', 'happy', 'think', 'oops'].map(m => buddySvg(b.id, m)))]) assert.doesNotMatch(svg, /NaN|undefined/);
+});

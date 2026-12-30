@@ -1,78 +1,79 @@
 // The question screen, used for daily practice and for one skill at a time.
-import { h, m, btn, icon, bar, toast, link, pips } from '../ui.js';
-import { make, grade, answersText, answerText } from '../math/questions.js';
-import { plain, label as math } from '../math/core.js';
+import { h, m, btn, icon, link, star } from '../ui.js';
+import { make, grade, answersText } from '../math/questions.js';
+import { plain } from '../math/core.js';
 import { skillName } from '../content/skills.js';
-import { LESSONS } from '../content/lessons.js';
-import { settings, answersOn, dateOf, countPoints, skillStats, nextSkill } from '../learn.js';
+import { settings, answersOn, dateOf, countPoints, skillStats, nextSkill, streak } from '../learn.js';
+import { answerBoxes, scratch } from '../widgets.js';
+import { buddy, starCount, WORLDS } from '../worlds.js';
+import { sound, confetti, soundButton } from '../fx.js';
+import { explorer } from '../explore.js';
 
-const KEYS = { num: ['/', '−'], expr: f => [f.letter, '+', '−', '(', ')', '/'], eq: f => [f.letters[0], '=', f.letters[1], '+', '−', '/'], ineq: ['<', '>', '≤', '≥', '−'], point: ['(', ',', ')', '−'], list: [',', '/', '−'], time: f => f.clock ? [':', ' a.m.', ' p.m.'] : [' hours ', ' minutes'] };
-const HINT = { num: 'Your answer', expr: 'Your expression', eq: 'Your rule', ineq: 'Your inequality', point: 'Your point', list: 'Your numbers', time: 'Your time', choice: '' };
-
-// One question with its answer boxes. Returns {el, read(), mark(result), lock(), focus()}.
-export function answerBoxes(q, onEnter) {
-  const parts = q.fields.map((f, i) => {
-    const label = f.label || (q.fields.length > 1 ? `Answer ${i + 1}` : '');
-    if (f.type === 'choice') {
-      const name = `f${i}-${Math.random().toString(36).slice(2)}`, opts = f.options.map((o, k) => h('label.opt', h('input', { type: 'radio', name, value: String(k) }), m(o)));
-      return { el: h('fieldset.ans', { style: 'border:0;margin:0;padding:0' }, h('legend', { class: label ? 'soft' : 'sr', style: 'padding:0;margin-bottom:6px' }, label ? m(math(label)) : 'Choose an answer'), h('div.opts', opts)), read: () => opts.findIndex(o => o.firstChild.checked) + '' === '-1' ? '' : String(opts.findIndex(o => o.firstChild.checked)), text: v => v === '' ? '' : plain(f.options[+v]),
-        mark: ok => opts.forEach(o => { o.classList.remove('ok', 'no'); if (o.firstChild.checked) o.classList.add(ok ? 'ok' : 'no'); }), lock: v => opts.forEach(o => { o.firstChild.disabled = v; }), focus() {}, key: null };
-    }
-    const box = h('input', { type: 'text', inputmode: f.type === 'num' && !f.simplest ? 'text' : 'text', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', 'aria-label': plain(label || HINT[f.type]) });
-    box.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); onEnter?.(); } }); box.addEventListener('input', () => box.classList.remove('ok', 'no'));
-    const keys = typeof KEYS[f.type] === 'function' ? KEYS[f.type](f) : KEYS[f.type];
-    const row = h('div.keys', keys.map(k => h('button', { type: 'button', 'aria-label': `Insert ${k.trim()}`, onpointerdown: e => e.preventDefault(), onclick: () => { const a = box.selectionStart ?? box.value.length, b = box.selectionEnd ?? a; box.setRangeText(k, a, b, 'end'); box.focus(); } }, k.trim())));
-    return { el: h('div.ans', label && m(math(label), 'div'), h('div.in', f.pre && h('span', f.pre), box, f.unit && m(f.unit)), row), read: () => box.value, text: v => v, mark: ok => { box.classList.toggle('ok', ok); box.classList.toggle('no', !ok); }, lock: v => { box.readOnly = v; row.hidden = v; }, focus: () => box.focus({ preventScroll: true }) };
-  });
-  return { el: h('div.answers', parts.map(p => p.el)), read: () => parts.map(p => p.read()), given: () => parts.map(p => p.text(p.read())).filter(Boolean).join('; '), mark: r => parts.forEach((p, i) => p.mark(r.fields[i].ok)), lock: v => parts.forEach(p => p.lock(v)), focus: () => (parts.find(p => p.read() === '') || parts[0]).focus() };
-}
 export const steps = list => h('ol.work', list.map(t => h('li', m(t))));
-function scratch() {
-  const c = h('canvas'), lines = []; let cur = null;
-  const draw = () => { const r = c.getBoundingClientRect(), k = devicePixelRatio || 1; if (!r.width) return; c.width = r.width * k; c.height = r.height * k; const g = c.getContext('2d'); g.scale(k, k); g.lineCap = g.lineJoin = 'round'; g.lineWidth = 2.4; g.strokeStyle = getComputedStyle(c).color; for (const l of lines) { g.beginPath(); l.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); if (l.length === 1) g.lineTo(l[0][0] + .1, l[0][1]); g.stroke(); } };
-  const at = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); cur = [at(e)]; lines.push(cur); draw(); }); c.addEventListener('pointermove', e => { if (cur) { for (const x of e.getCoalescedEvents?.() || [e]) cur.push(at(x)); draw(); } }); for (const n of ['pointerup', 'pointercancel']) c.addEventListener(n, () => { cur = null; });
-  new ResizeObserver(draw).observe(c);
-  return h('div.scratch', h('div.row', btn('Undo', () => { lines.pop(); draw(); }, 'sm quiet'), btn('Clear', () => { lines.length = 0; draw(); }, 'sm quiet'), h('span.soft.small', 'This is just for you. It is not saved.')), c);
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const YES = ['Correct!', 'Nice work!', 'You got it!', 'Exactly right!', 'Great thinking!'], RUN = { 3: '3 in a row!', 5: '5 in a row! You are on fire!', 10: '10 in a row! Amazing!', 15: '15 in a row! Unstoppable!', 20: '20 in a row! Legendary!' };
+// Steps that open one at a time, so there is time to think about each.
+function walk(list, answer) {
+  const w = steps(list), li = [...w.children]; let k = 1; const end = h('p.answerline', 'Answer: ', h('b', m(answer))), more = btn('Next step', () => { k++; show(); sound.tap(); }, 'sm');
+  const show = () => { li.forEach((e, i) => { e.hidden = i >= k; }); end.hidden = more.wasHidden = k < li.length; more.hidden = k >= li.length; }; show(); return h('div.stack.tight', w, end, h('div', more));
 }
 
 // opts: {title, back, pick(history) → {skill, level}, daily}
 export function practice(ctx, opts) {
-  const { store } = ctx, page = h('div.page.narrow'), recent = []; let right = 0, done = 0, scratchOpen = false;
+  const { store } = ctx, page = h('div.play'), recent = []; let right = 0, done = 0, run = 0, best = 0, tool = '', keys = null, earned = 0; const startStars = starCount(store);
   const s = settings(store), count = () => answersOn(store, dateOf()).length;
-  const top = h('div.runbar'), body = h('div.ask'); page.append(h('h1.sr', opts.title), top, body);
-  function drawTop() {
-    const c = count(), goal = s.goal; top.replaceChildren(h('a.btn.quiet.sm', { href: opts.back, 'aria-label': 'Stop practicing' }, icon('cross')), bar(c / goal, `${c} of ${goal} questions today`), h('span.num.nowrap', c >= goal ? h('b.right-t', `${c} today, goal met`) : `${c} of ${goal} today`));
+  const trail = h('div.trail'), flame = h('span.combo', { hidden: true }), top = h('header.playtop', h('a.orb', { href: opts.back, 'aria-label': 'Stop practicing', title: 'Stop' }, icon('cross')), trail, flame, soundButton()), body = h('main.stage', { id: 'main', tabindex: '-1' }), foot = h('footer.playfoot');
+  page.append(h('h1.sr', opts.title), top, body, foot);
+  addEventListener('keydown', function on(e) { if (page.isConnected) keys?.(e); else removeEventListener('keydown', on); });
+  function drawTop(mood = 'idle') {
+    const c = count(), goal = s.goal, x = Math.min(1, c / goal);
+    trail.replaceChildren(h('div.track', { role: 'img', 'aria-label': `${c} of ${goal} questions today` }, h('i', { style: `width:${x * 100}%` }), [.25, .5, .75, 1].map(v => h('b', { class: x >= v ? 'on' : '', style: `left:${v * 100}%` }, star(x >= v))), h('span.rider', { style: `left:${x * 100}%` }, buddy(store, mood))), h('span.num.trailcount', c > goal ? `${c} today` : `${c} of ${goal}`));
+    flame.hidden = run < 2; flame.replaceChildren(icon('flame'), String(run)); flame.title = `${run} in a row`;
   }
   function next() {
-    const pick = opts.pick(recent), q = make(pick.skill, pick.level, `${Date.now()}-${Math.random()}`); recent.push(pick.skill);
-    let hints = 0, saved = false, tries = 0, finished = false; const began = Date.now();
-    const note = h('div', { 'aria-live': 'polite' }), hintBox = h('div.stack'), acts = h('div.row');
-    const boxes = answerBoxes(q, () => finished ? next() : check());
-    const save = ok => { if (saved) return; saved = true; done++; if (ok) right++;
-      const at = Date.now(), d = dateOf(at); store.put({ id: `a:${at.toString(36)}${Math.random().toString(36).slice(2, 6)}`, at, d, skill: q.skill, level: q.level, x: plain(q.text), g: boxes.given(), r: plain(answersText(q)), ok, sec: Math.min(1800, Math.round((at - began) / 1000)), ...(hints ? { hint: hints } : {}), src: opts.daily ? 'daily' : 'skill', ...(q.fig ? { seed: q.seed, which: q.which } : {}) });
-      const got = countPoints(store, d); if (got) toast(got === 1 ? 'You earned a point!' : `You earned ${got} points!`); drawTop(); if (count() === s.goal && opts.daily) toast('You met today’s goal.'); };
-    const finish = () => { finished = true; boxes.lock(true); acts.replaceChildren(btn('Next question', next, 'go big'), btn('Stop here', () => stop(), 'quiet')); acts.firstChild.focus({ preventScroll: true }); };
-    const showWork = () => { note.replaceChildren(h('div.say.tip', h('h3', 'How to do it'), steps(q.steps), h('p', 'Answer: ', h('b', m(answersText(q)))), h('p', h('a', { href: `#/skill/${q.skill}` }, `See the lesson: ${skillName(q.skill)}`)))); finish(); note.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+    const p = opts.pick(recent), q = make(p.skill, p.level, `${Date.now()}-${Math.random()}`); recent.push(p.skill);
+    let hints = 0, saved = false, tries = 0, finished = false; const began = Date.now(), hintBox = h('div.hints', { 'aria-live': 'polite' }), side = h('div.toolbox');
+    const boxes = answerBoxes(q, () => finished ? next() : check()); keys = boxes.keys;
+    const save = ok => { if (saved) return null; saved = true; done++; if (ok) { right++; run++; best = Math.max(best, run); } else run = 0;
+      const at = Date.now(), d = dateOf(at), before = count(); store.put({ id: `a:${at.toString(36)}${Math.random().toString(36).slice(2, 6)}`, at, d, skill: q.skill, level: q.level, x: plain(q.text), g: boxes.given(), r: plain(answersText(q)), ok, sec: Math.min(1800, Math.round((at - began) / 1000)), ...(hints ? { hint: hints } : {}), src: opts.daily ? 'daily' : 'skill', ...(q.fig ? { seed: q.seed, which: q.which } : {}) });
+      const c = count(), got = countPoints(store, d); earned += got; drawTop(ok ? 'happy' : 'oops');
+      return { points: got, goal: before < s.goal && c >= s.goal, quarter: [.25, .5, .75].some(v => before < s.goal * v && c >= s.goal * v) }; };
+    // The bar at the bottom: what happened, and what to do next.
+    const bar = (kind, mood, title, detail, ...acts) => { foot.className = `playfoot ${kind}`; foot.replaceChildren(h('div.footin', { role: 'status' }, buddy(store, mood, 'big'), h('div.say', h('h2', title), detail), h('div.row.acts', acts))); };
+    const idle = () => { foot.className = 'playfoot'; foot.replaceChildren(h('div.footin', h('div.row.tools', hints < q.hints.length && btn(hints ? 'Another hint' : 'Hint', () => { hintBox.append(h('div.bubble', buddy(store, 'think'), h('p', m(q.hints[hints++])))); hintBox.lastChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); sound.tap(); idle(); }, '', { icon: 'hint' }), toolButton('Scratch paper', 'paper', 'pencil'), toolButton('Play with it', 'toy', 'toy')), btn('Check', check, 'go big'))); };
+    const toolButton = (name, id, ic) => { const b = btn(h('span.lbl', name), () => { tool = tool === id ? '' : id; showTool(); idle(); }, tool === id ? 'on' : '', { icon: ic, 'aria-pressed': String(tool === id) }); b.setAttribute('aria-label', name); return b; };
+    const showTool = () => { side.replaceChildren(...(tool === 'paper' ? [scratch()] : tool === 'toy' ? [explorer(q.skill, store)] : [])); card.classList.toggle('open', Boolean(tool)); if (tool) side.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
+    const finish = () => { finished = true; boxes.lock(true); };
+    const nextBtn = () => btn('Next', next, 'go big'), lesson = () => h('a', { href: `#/skill/${q.skill}` }, 'See the lesson');
+    const focus = () => foot.querySelector('.go')?.focus({ preventScroll: true });
+    function teach(title, say) { finish(); drawTop('think'); bar('teach', 'think', title, h('div.stack.tight', say && h('p', m(say)), walk(q.steps, answersText(q)), h('p.small', lesson())), nextBtn()); focus(); }
     function check() {
       const res = grade(q, boxes.read());
-      if (res.retry) { note.replaceChildren(h('div.say.tip', h('p', m(res.say)))); if (!res.fields.some(f => f.state === 'unreadable')) boxes.mark(res); return; }
-      boxes.mark(res); tries++; const first = !saved; save(res.ok);
-      if (res.ok) { note.replaceChildren(h('div.say.good', h('h3', icon('check'), first ? 'Correct' : 'You fixed it'), h('details', h('summary', 'See the steps'), steps(q.steps)))); finish(); return; }
-      if (tries > 1) { showWork(); note.firstChild.prepend(h('h3', 'Not yet. Look at each step.')); note.firstChild.children[1].remove(); return; }
-      note.replaceChildren(h('div.say.no', h('h3', icon('cross'), 'Not quite'), h('p', m(res.say || q.hints[0] || 'Check each step once more.'))));
-      acts.replaceChildren(btn('Try again', () => { note.replaceChildren(); draw(); boxes.focus(); }, 'go big'), btn('Show me how', showWork)); note.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      if (res.retry) { if (!res.fields.some(f => f.state === 'unreadable')) boxes.mark(res); hintBox.querySelector('.retry')?.remove(); hintBox.append(h('div.bubble.retry', buddy(store, 'think'), h('p', m(res.say)))); hintBox.lastChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+      hintBox.querySelector('.retry')?.remove(); boxes.mark(res); tries++; const first = !saved, news = save(res.ok);
+      if (res.ok) { finish(); card.classList.add('won'); sound.right(first ? run : 1);
+        const extra = [news?.goal && 'You met today’s goal!', news?.quarter && 'Checkpoint reached!', news?.points && (news.points === 1 ? 'You earned a point!' : `You earned ${news.points} points!`)].filter(Boolean);
+        if (extra.length || RUN[run]) { confetti(news?.goal ? 160 : 70); if (extra.length) sound.win(); }
+        bar('good', 'happy', first ? RUN[run] || pick(YES) : 'You fixed it!', h('div.stack.tight', extra.map(t => h('p', h('b', t))), h('details', h('summary', 'See the steps'), steps(q.steps))), nextBtn()); focus(); return; }
+      sound.wrong(); card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake');
+      if (tries > 1) return teach('Let’s work it out together', '');
+      bar('no', 'oops', 'Not quite. Try once more!', h('p', m(res.say || q.hints[0] || 'Check each step once more.')), btn('Show me how', () => teach('Here is how it works', '')), btn('Try again', () => { idle(); drawTop(); boxes.focus(); }, 'go big')); focus();
     }
-    const draw = () => acts.replaceChildren(...[btn('Check', check, 'go big'), hints < q.hints.length && btn(hints ? 'Another hint' : 'Hint', () => { hintBox.append(h('div.say.tip', h('p', m(q.hints[hints++])))); draw(); }, '', { icon: 'hint' }), btn('Scratch paper', () => { scratchOpen = !scratchOpen; pad.replaceChildren(...(scratchOpen ? [scratch()] : [])); }, '', { icon: 'pencil' })].filter(Boolean));
-    const pad = h('div'); if (scratchOpen) pad.append(scratch());
-    body.replaceChildren(h('div.row.between', h('a.soft.small', { href: `#/skill/${q.skill}` }, skillName(q.skill)), h('span.row.small.soft', 'Level', pips(q.level))), h('div.q', { math: q.text }), q.fig ? h('div', { svg: q.fig }) : '', boxes.el, hintBox, pad, note, acts); draw(); scrollTo(0, 0); if (matchMedia('(hover:hover)').matches) boxes.focus();
-    page.current = q;
+    const split = q.fields.some(f => f.type !== 'choice') || q.fig, card = h('section.qcard', { class: split ? 'split' : '' }, h('div.qleft', h('div.row.between.qmeta', h('a.tag.blue', { href: `#/skill/${q.skill}` }, skillName(q.skill)), h('span.lvl', { role: 'img', 'aria-label': `Level ${q.level} of 3` }, [1, 2, 3].map(i => h('i', { class: i <= q.level ? 'on' : '' })))), h('div.q', { math: q.text }), q.fig && q.skill !== 'reflect' && h('div.qfig', { svg: q.fig }), hintBox), boxes.el, side);
+    body.replaceChildren(card); idle(); drawTop(); if (tool) showTool(); body.scrollTo?.(0, 0); scrollTo(0, 0); if (matchMedia('(hover:hover)').matches) boxes.focus(); page.current = q;
+    link2stop();
   }
+  // Leaving after some work shows how it went first.
+  function link2stop() { const x = top.firstChild; x.onclick = e => { if (done) { e.preventDefault(); stop(); } }; }
   function stop() {
-    if (!done) return ctx.go(opts.back); ctx.sync?.now();
-    const c = count(); body.replaceChildren(h('div.stack', h('h2', `${right} of ${done} right this time`), h('p.soft', c >= s.goal ? `You answered ${c} questions today and met your goal.` : `You answered ${c} questions today. ${s.goal - c} more to reach your goal.`), h('div.row', btn('Keep going', next, 'go'), link('Done', opts.back)))); scrollTo(0, 0);
+    ctx.sync?.now(); keys = null; const c = count(), left = Math.max(0, s.goal - c), stars = starCount(store), opened = WORLDS.filter(w => w.need > startStars && w.need <= stars), soon = WORLDS.find(w => w.need > stars);
+    top.firstChild.onclick = null; foot.className = 'playfoot'; foot.replaceChildren(h('div.footin.end', link('Done', opts.back, 'big'), btn('Keep going', next, 'go big')));
+    body.replaceChildren(h('section.qcard.finish', buddy(store, 'happy', 'huge'), h('h2', left ? 'Good work!' : 'You did it! Goal met!'), h('p.soft', left ? `${left} more to reach today’s goal.` : `You answered ${c} questions today.`),
+      h('div.tally', h('div', h('b', `${right} of ${done}`), 'right this time'), h('div', h('b', `+${right}`), 'stars'), h('div', h('b', String(best)), 'best run'), h('div', h('b', String(streak(store))), streak(store) === 1 ? 'day in a row' : 'days in a row')),
+      earned ? h('p', h('b', `You earned ${earned === 1 ? 'a point' : `${earned} points`} for prizes.`)) : '', opened.map(w => h('p.unlock', star(), `New world unlocked: ${w.name}! `, h('a', { href: '#/rewards' }, 'Go there'))), !opened.length && soon ? h('p.soft', `${soon.need - stars} more stars unlock ${soon.name}.`) : ''));
+    drawTop('happy'); if (!left || opened.length) { confetti(160); sound.win(); }
   }
-  drawTop(); next(); return page;
+  next(); return page;
 }
 export const dailyPractice = ctx => practice(ctx, { title: 'Daily practice', back: '#/', daily: true, pick: recent => { const skill = nextSkill(ctx.store, { recent }); return { skill, level: skillStats(ctx.store, skill).level }; } });
 export const skillPractice = (ctx, skill, level) => practice(ctx, { title: skillName(skill), back: `#/skill/${skill}`, pick: () => ({ skill, level: +level || skillStats(ctx.store, skill).level }) });
