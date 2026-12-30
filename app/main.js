@@ -12,6 +12,7 @@ import { progressPage } from './pages/progress.js';
 import { weekSheet, printPage, customPage } from './pages/sheetview.js';
 import * as S from './pages/student.js';
 import * as T from './pages/teacher.js';
+import { paint } from './worlds.js';
 
 const root = document.getElementById('app'); let ctx = null;
 const theme = () => { let t = ''; try { t = localStorage.getItem('theme'); } catch { /* private mode */ } document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'); };
@@ -23,7 +24,7 @@ const nav = () => {
   const s = settings(ctx.store);
   return ctx.role === 'teacher'
     ? [['', 'Overview', 'today', T.openAsks(ctx.store).length], ['progress', 'Progress', 'progress'], ['tests', 'Tests', 'test'], ['course', 'Curriculum', 'book'], ['practice', 'Lessons', 'practice'], ['print', 'Print', 'print'], ['settings', 'Settings', 'settings']]
-    : [['', 'Today', 'today'], phase(s) === 'course' ? ['weeks', 'Lessons', 'book'] : ['test', 'Test', 'test'], ['practice', 'Practice', 'practice'], ['progress', 'Progress', 'progress'], ['rewards', 'Rewards', 'rewards'], ...(phase(s) === 'course' ? [['test', 'Test', 'test']] : [])];
+    : [['', 'Home', 'today'], phase(s) === 'course' ? ['weeks', 'Lessons', 'book'] : ['test', 'Test', 'test'], ['practice', 'Practice', 'practice'], ['progress', 'Progress', 'progress'], ['rewards', 'Rewards', 'rewards'], ...(phase(s) === 'course' ? [['test', 'Test', 'test']] : [])];
 };
 const belongs = { skill: 'practice', daily: '', work: 'progress' };
 function page(p) {
@@ -44,9 +45,11 @@ function syncLine() {
 function show() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   if (parts[0] === 'demo') return demo(parts[1]);
+  document.documentElement.dataset.side = ctx?.role || 'gate'; if (ctx?.role !== 'teacher') paint(ctx?.store);
   if (!ctx) { root.replaceChildren(parts[0] === 'setup' ? setup({ enter }) : gate({ enter, note: show.note })); show.note = ''; document.title = 'donteventry.me'; return; }
   ctx.lines.clear(); let body; try { body = page(parts); } catch (e) { console.error(e); body = h('div.page', h('h1', 'This page ran into a problem'), h('p.soft', 'Your work is safe. Go back to the start and try again.'), h('div', link('Go to the start', '#/', 'go'))); }
   ctx.quiet = parts[0] === 'daily' || (parts[0] === 'practice' && parts[1] && ctx.role === 'student');
+  if (body.classList.contains('play')) { root.replaceChildren(body); document.title = `${body.querySelector('h1').textContent} | donteventry.me`; scrollTo(0, 0); show.last = location.hash; return; }
   if (body.classList.contains('sheetview')) { root.replaceChildren(body); document.title = 'Print'; scrollTo(0, 0); return; }
   const at = belongs[parts[0]] ?? parts[0] ?? '', items = nav(), a = ([id, name, ic, count]) => h('a.nav', { href: `#/${id}`, 'aria-current': id === at ? 'page' : null }, icon(ic), h('span', name), count ? h('span.count', { 'aria-label': `${count} waiting` }, String(count)) : '');
   const small = items.length > 5, out = btn(ctx.demo ? 'Leave the demo' : 'Sign out', signOut, 'quiet sm', { icon: 'out' });

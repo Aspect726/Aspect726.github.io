@@ -12,6 +12,7 @@ import { importText, exportAll } from '../data/transfer.js';
 import { changeLogin, changeToken, checkToken, remember } from '../data/session.js';
 import { passwordProblem, suggestPassword } from '../data/crypto.js';
 import { TOKEN_URL, tokenSteps } from './gate.js';
+import { buddySvg } from '../worlds.js';
 
 const save = (ctx, patch) => ctx.store.set('settings', { ...settings(ctx.store), ...patch });
 export const openAsks = store => store.list('ask:').filter(a => a.state === 'open');
@@ -26,9 +27,9 @@ export function overviewPage(ctx) {
     course && now && !now.over && h('a.item', { href: `#/course/${now.week}` }, icon('book'), h('span.grow', h('b', `Week ${now.week}: ${WEEKS[now.week - 1].title}`), h('span.soft', now.day < 2 ? `Today’s lesson: ${WEEKS[now.week - 1].lessons[now.day].title}` : `${DAYS[now.day]} sheet`)), icon('right')),
     !course && h('a.item', { href: '#/course' }, icon('book'), h('span.grow', h('b', `Lessons start again ${day(s.start)}`), h('span.soft', `With week ${s.from}. Until then he sees the practice test and daily practice.`.replace('he sees', 'the student sees'))), icon('right'))
   ].filter(Boolean);
-  return h('div.page', head('Overview', longDay(d)),
+  return h('div.page', h('div.headline', h('span.buddy', { style: 'width:92px', svg: buddySvg('pip') }), head('Overview', longDay(d))),
     h('div.stats', stat('Today', `${c.length} of ${s.goal}`, c.length ? `${pct(accuracy(c))} right` : last ? `last practiced ${day(last.d)}` : 'nothing yet'), stat('Last 7 days', n(list.length, 'question'), list.length ? `${pct(accuracy(list))} right` : ''), stat('Practice test', r.count ? `${points(r.got)} of ${r.of}` : 'Not graded', r.count ? `${pct(r.got / r.of)}, parts ${r.parts.filter(p => p.graded).map(p => p.n).join(' and ')}` : ''), stat('Points saved', points(pointsFor(store).balance), n(streak(store), 'day') + ' in a row')),
-    todo.length ? h('section', h('h2', 'For you'), h('ul.list', { style: 'margin-top:10px' }, todo.map(t => h('li', t)))) : null,
+    todo.length ? h('section.stack', h('h2', 'For you'), h('ul.list', { style: 'margin-top:10px' }, todo.map(t => h('li', t)))) : null,
     week.some(x => x.count) ? panel('Last two weeks', columns(week, { goal: s.goal }), h('p', { style: 'margin-top:10px' }, h('a', { href: '#/progress' }, 'See all graphs'))) : null,
     h('div.cols', fix.length ? panel('Teach next, from the test', h('ul.list', fix.slice(0, 6).map(f => h('li', h('a.item', { href: `#/skill/${f.skill}` }, h('span.grow', h('b', skillName(f.skill)), h('span.soft', `Lost points on question${f.from.length > 1 ? 's' : ''} ${f.from.join(', ')}`)), icon('right')))))) : null,
       weak.length ? panel('Struggling in practice', h('ul.list', weak.slice(0, 6).map(k => h('li', h('a.item', { href: `#/work/${k.id}` }, h('span.grow', h('b', skillName(k.id)), h('span.soft', `${k.right} of ${k.count} right`)), icon('right')))))) : null));
