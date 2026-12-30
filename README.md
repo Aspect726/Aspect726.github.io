@@ -1,16 +1,70 @@
-# Double Advanced
+# donteventry.me
 
-A complete course explorer and private mathematics classroom for the expanded
-Double Advanced curriculum.
+A math site for one student and one teacher: lessons, practice, printed sheets, a test report and progress graphs. It covers Grade 6 math and the start of Grade 7.
 
-- [Public learning site](https://donteventry.me/)
-- [Private classroom](https://double-advanced-classroom.framedegret8.chatgpt.site)
-- [Local setup and architecture](curriculum-web/README.md)
-- [Curriculum import and verification](curriculum-web/CURRICULUM.md)
-- [Implementation checklist](curriculum-web/IMPLEMENTATION.md)
+It is plain HTML, CSS and JavaScript. There is no server and no build step. GitHub Pages publishes the `main` branch.
 
-The course contains 10 weeks, 70 days, 1,450 required questions, 140 challenges,
-97 separate optional assessment questions, and 360 extra-practice questions.
-Source materials remain on the `Curriculum` branch. The Pages artifact contains
-student-facing content only; saved progress and protected teacher routes run in
-the private classroom's persistent database service.
+## Where things are saved
+
+| What | Where | Published on the website |
+| --- | --- | --- |
+| The site | `main` | Yes |
+| The locked logins | `logins.json` on `main` | Yes |
+| Answers, scores, test marks and scans | `student-data` branch | No |
+
+- The site creates `logins.json` and the `student-data` branch the first time it is set up. **Do not delete either one.**
+- A Pages website stays public even when its repository is private. Never put names, scores, scans or answer keys on `main`.
+- `logins.json` holds a GitHub key that is locked with the two passwords (PBKDF2 with 600,000 rounds, then AES-GCM). Anyone can download it, so both passwords need to be long.
+- Each device keeps its own copy of the work and saves it to GitHub about 15 seconds after a change. It works offline and catches up later.
+
+## Set up
+
+1. Open the site and press **Set up the site**.
+2. Follow the steps to make a GitHub key. It should reach only this repository, with **Contents: Read and write**.
+3. Choose the two logins. They start working on other devices after about two minutes.
+4. To bring in earlier work, open **Settings** and import the file.
+
+When the key expires, sign in as the teacher and go to **Settings > GitHub key > Replace the key**. Until then, new work stays on each device.
+
+## Change the content
+
+| To change | Edit |
+| --- | --- |
+| Weeks and their order | `app/content/course.js` |
+| Lessons | `app/content/lessons.js` |
+| Practice questions | `app/math/q-*.js` |
+| Printed sheets for weeks 4 to 12 | `app/content/sheets.js` |
+| The practice test map | `app/content/test.js` |
+
+The PDFs in `sheets/` are the printed sheets for weeks 1 to 3. They must stay exactly as they are, and a test checks that.
+
+## Import a graded test
+
+**Tests > Import marks** takes a file like this. `cause` is `teach`, `directions` or `slip`. `image` is optional.
+
+```json
+{
+  "type": "marks",
+  "date": "2027-01-05",
+  "marks": [
+    {
+      "q": 25,
+      "score": 2,
+      "said": "x = 4",
+      "right": "x = 6",
+      "causes": [{ "cause": "slip", "points": 1, "note": "24 ÷ 4 is 6." }],
+      "skills": ["one-step"],
+      "image": "data:image/png;base64,..."
+    }
+  ]
+}
+```
+
+## Run it on your computer
+
+```sh
+npm start   # http://localhost:8080
+npm test    # needs Node 20 or later
+```
+
+**Look around with made-up data** on the login page shows both sides without a login.
