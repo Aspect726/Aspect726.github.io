@@ -1,0 +1,84 @@
+// Starts the site: who is signed in, which page to show, and the frame around it.
+import { h, icon, logo, btn, toast, link, confirm, seg } from './ui.js';
+import { BrowserDisk, MemoryDisk, Store } from './data/store.js';
+import { Sync } from './data/sync.js';
+import { saved, remember, forget, github, refreshToken, readLogins } from './data/session.js';
+import { settings, phase } from './learn.js';
+import { skill } from './content/skills.js';
+import { gate, setup } from './pages/gate.js';
+import { dailyPractice, skillPractice } from './pages/practice.js';
+import { skillPage } from './pages/lesson.js';
+import { progressPage } from './pages/progress.js';
+import { weekSheet, printPage, customPage } from './pages/sheetview.js';
+import * as S from './pages/student.js';
+import * as T from './pages/teacher.js';
+
+const root = document.getElementById('app'); let ctx = null;
+const theme = () => { let t = ''; try { t = localStorage.getItem('theme'); } catch { /* private mode */ } document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'); };
+theme(); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', theme);
+const go = hash => { if (location.hash === hash) show(); else location.hash = hash; };
+const SAY = { idle: 'Starting', syncing: 'Saving…', waiting: 'Saving soon', saved: 'All work is saved', offline: 'Offline. Saved on this device', expired: 'The GitHub key stopped working', error: 'Not saved to GitHub yet' };
+
+const nav = () => {
+  const s = settings(ctx.store);
+  return ctx.role === 'teacher'
+    ? [['', 'Overview', 'today', T.openAsks(ctx.store).length], ['progress', 'Progress', 'progress'], ['tests', 'Tests', 'test'], ['course', 'Curriculum', 'book'], ['practice', 'Lessons', 'practice'], ['print', 'Print', 'print'], ['settings', 'Settings', 'settings']]
+    : [['', 'Today', 'today'], phase(s) === 'course' ? ['weeks', 'Lessons', 'book'] : ['test', 'Test', 'test'], ['practice', 'Practice', 'practice'], ['progress', 'Progress', 'progress'], ['rewards', 'Rewards', 'rewards'], ...(phase(s) === 'course' ? [['test', 'Test', 'test']] : [])];
+};
+const belongs = { skill: 'practice', daily: '', work: 'progress' };
+function page(p) {
+  const [a = '', b, c, d] = p, t = ctx.role === 'teacher';
+  if (a === 'skill' && skill(b)) return skillPage(ctx, b);
+  if (a === 'practice' && skill(b) && !t) return skillPractice(ctx, b, c);
+  if (a === 'practice') return S.practicePage(ctx);
+  if (a === 'progress') return progressPage(ctx);
+  if (a === 'print' && b === 'week' && +c >= 1 && +c <= 12 && +d >= 0 && +d <= 6) return weekSheet(ctx, +c, +d);
+  if (t) return a === '' ? T.overviewPage(ctx) : a === 'tests' ? T.testsPage(ctx, b) : a === 'course' ? T.coursePage(ctx, b) : a === 'work' ? T.workPage(ctx, b) : a === 'settings' ? T.settingsPage(ctx) : a === 'print' ? (b === 'sheet' ? customPage(ctx) : printPage(ctx, b)) : lost();
+  return a === '' ? S.todayPage(ctx) : a === 'daily' ? dailyPractice(ctx) : a === 'test' ? S.testPage(ctx, b) : a === 'rewards' ? S.rewardsPage(ctx) : a === 'weeks' ? S.weeksPage(ctx) : lost();
+}
+const lost = () => h('div.page', h('h1', 'That page does not exist'), h('div', link('Go to the start', '#/', 'go')));
+function syncLine() {
+  const b = h('button.syncline', { type: 'button', title: 'Save and check for changes now', onclick: () => ctx.sync ? ctx.sync.now() : toast('This is made-up data. Nothing is saved.') }, h('i'), h('span'));
+  const draw = () => { const st = ctx.sync?.state || 'demo'; b.dataset.s = st; b.lastChild.textContent = ctx.sync ? SAY[st] : 'Made-up data'; }; draw(); if (ctx.sync) { ctx.lines.add(draw); } return b;
+}
+function show() {
+  const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
+  if (parts[0] === 'demo') return demo(parts[1]);
+  if (!ctx) { root.replaceChildren(parts[0] === 'setup' ? setup({ enter }) : gate({ enter, note: show.note })); show.note = ''; document.title = 'donteventry.me'; return; }
+  ctx.lines.clear(); let body; try { body = page(parts); } catch (e) { console.error(e); body = h('div.page', h('h1', 'This page ran into a problem'), h('p.soft', 'Your work is safe. Go back to the start and try again.'), h('div', link('Go to the start', '#/', 'go'))); }
+  ctx.quiet = parts[0] === 'daily' || (parts[0] === 'practice' && parts[1] && ctx.role === 'student');
+  if (body.classList.contains('sheetview')) { root.replaceChildren(body); document.title = 'Print'; scrollTo(0, 0); return; }
+  const at = belongs[parts[0]] ?? parts[0] ?? '', items = nav(), a = ([id, name, ic, count]) => h('a.nav', { href: `#/${id}`, 'aria-current': id === at ? 'page' : null }, icon(ic), h('span', name), count ? h('span.count', { 'aria-label': `${count} waiting` }, String(count)) : '');
+  const small = items.length > 5, out = btn(ctx.demo ? 'Leave the demo' : 'Sign out', signOut, 'quiet sm', { icon: 'out' });
+  const side = h('nav.side', { 'aria-label': 'Main' }, h('a.brand', { href: '#/' }, logo(), 'donteventry.me'), items.map((x, i) => { const e = a(x); if (small && i > 3) e.classList.add('wide-only'); return e; }), small && h('button.nav.more', { type: 'button', style: 'border:0;background:none', onclick: moreMenu }, icon('more'), h('span', 'More')), h('div.foot', ctx.demo && h('div', { style: 'padding:0 10px 8px' }, seg([['student', 'Student'], ['teacher', 'Teacher']], ctx.role, v => go(`#/demo/${v}`), 'View as')), syncLine(), h('div', out)));
+  const warn = ctx.sync && ['expired', 'error'].includes(ctx.sync.state) && !ctx.quiet ? h('div.banner.bad', { role: 'alert', style: 'max-width:1020px;margin:0 auto 22px' }, h('span', ctx.sync.state === 'expired' ? (ctx.role === 'teacher' ? 'The GitHub key stopped working, so new work is only on each device.' : 'Your work is saved on this device, but not online yet. Tell your tutor.') : `Work is on this device but not on GitHub yet. ${ctx.sync.detail || ''}`), ctx.role === 'teacher' && ctx.sync.state === 'expired' ? btn('Add a new key', () => T.tokenForm(ctx), 'sm') : btn('Try again', () => ctx.sync.now(), 'sm')) : null;
+  root.replaceChildren(h('div.app', side, h('div', h('header.top', h('a.brand', { href: '#/' }, logo(), 'donteventry.me'), syncLine()), h('main.main', { id: 'main', tabindex: '-1', style: 'outline:none' }, warn, body))));
+  document.title = `${body.querySelector('h1')?.textContent || 'Math'} | donteventry.me`; if (show.last !== location.hash) { scrollTo(0, 0); show.last = location.hash; }
+  function moreMenu() { const d = h('dialog', h('div.stack.tight', items.slice(4).map(([id, name, ic]) => h('a.item', { href: `#/${id}`, onclick: () => d.close() }, icon(ic), h('span.grow', h('b', name)))), h('div', out))); d.addEventListener('close', () => d.remove()); d.addEventListener('click', e => { if (e.target === d) d.close(); }); document.body.append(d); d.showModal(); }
+}
+const shell = o => ({ go, redraw: () => { const y = scrollY; show(); scrollTo(0, y); }, theme, signOut, lines: new Set(), ...o });
+async function enter(session, fresh = true) {
+  remember(session); let disk; try { disk = await BrowserDisk.open(); } catch { disk = new MemoryDisk(); }
+  const store = await new Store(disk).load(), sync = new Sync({ store, github: github(session.token) }); let tried = '';
+  ctx = shell({ role: session.role, session, store, sync }); if (/^#\/(setup|demo)/.test(location.hash)) history.replaceState(null, '', '#/');
+  let was = ''; sync.watch(async state => {
+    for (const f of ctx?.lines || []) f();
+    if (state === 'expired' && tried !== ctx.session.token) { tried = ctx.session.token; try { const next = await refreshToken(ctx.session, await readLogins()); if (next.token !== ctx.session.token) { ctx.session = next; remember(next); sync.github.token = next.token; return sync.now(); } } catch { /* stays expired */ } }
+    if (['expired', 'error'].includes(state) !== ['expired', 'error'].includes(was) && ['saved', 'expired', 'error'].includes(state)) { was = state; if (!ctx.quiet && !document.querySelector('dialog,.show')) ctx.redraw(); }
+  });
+  // New work from another device redraws the page, but never in the middle of a question or a form.
+  store.watch(from => { if (from === 'elsewhere' && ctx && !ctx.quiet && !document.querySelector('dialog,.show') && !document.activeElement?.matches('input,textarea,select')) ctx.redraw(); });
+  show(); await sync.start(); if (fresh) show(); navigator.storage?.persist?.().catch(() => {});
+}
+async function signOut() {
+  if (ctx.demo) { ctx = null; history.replaceState(null, '', '#/'); start(); return; }
+  await ctx.sync.now(); if (ctx.store.dirty.size && !await confirm('Some work is not online yet', 'If you sign out now, the newest answers on this device are lost.', 'Sign out anyway', 'bad')) return;
+  ctx.sync.stop(); await ctx.store.disk.clear(); forget(); ctx = null; go('#/'); show();
+}
+async function demo(role = 'student') {
+  if (ctx && !ctx.demo) return go('#/'); let store = ctx?.store;
+  if (!store) { store = await new Store(new MemoryDisk()).load(); const { fillDemo } = await import('./data/demo.js'); await fillDemo(store); }
+  ctx = shell({ role: role === 'teacher' ? 'teacher' : 'student', store, sync: null, session: null, demo: true }); go('#/');
+}
+async function start() { const s = saved(); if (s?.token && s?.key) await enter(s, false); else show(); }
+addEventListener('hashchange', show); start();
