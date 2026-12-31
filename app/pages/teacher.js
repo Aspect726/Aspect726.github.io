@@ -3,10 +3,12 @@ import { h, m, icon, head, panel, link, btn, bar, empty, day, fullDay, longDay, 
 import { SKILLS, TOPICS, skillName, skill } from '../content/skills.js';
 import { PARTS, partPoints, TOTAL } from '../content/test.js';
 import { WEEKS, DAYS, addDays, weekSkills, daysBetween } from '../content/course.js';
-import { settings, phase, weekNow, answersOn, answers, dateOf, fixList, allStats, pointsFor, streak, testReport, plan, daily, pct, accuracy } from '../learn.js';
+import { settings, phase, weekNow, answersOn, answers, dateOf, fixList, allStats, pointsFor, streak, testReport, plan, daily, pct, accuracy, scores } from '../learn.js';
+import { facts, saturday, writing } from '../weekly.js';
+import { weekName } from './weekly.js';
 import { stateTag, present } from './lesson.js';
 import { reportView } from './report.js';
-import { answerRow, scores } from './progress.js';
+import { answerRow } from './progress.js';
 import { columns } from '../charts.js';
 import { importText, exportAll } from '../data/transfer.js';
 import { changeLogin, changeToken, checkToken, remember } from '../data/session.js';
@@ -20,10 +22,12 @@ export const openAsks = store => store.list('ask:').filter(a => a.state === 'ope
 export function overviewPage(ctx) {
   const { store } = ctx, s = settings(store), d = dateOf(), c = answersOn(store, d), week = daily(store, addDays(d, -13), d), list = answers(store).filter(a => a.d >= addDays(d, -6)), r = testReport(store), now = weekNow(s), course = phase(s) === 'course';
   const weak = SKILLS.map(k => allStats(store).get(k.id)).filter(k => k.count >= 3 && k.state === 'needs').sort((a, b) => a.strength - b.strength), fix = fixList(store).filter(f => !f.fixed), last = answers(store).at(-1);
+  const recent = facts(store, addDays(saturday(d), -7));
   const todo = [
     ...openAsks(store).map(a => h('div.item', icon('rewards'), h('span.grow', h('b', `Wants: ${a.name}`), h('span.soft', `${n(a.cost, 'point')}, asked ${day(a.d)}`)), btn('Yes', async () => { await store.put({ ...a, state: 'given' }); store.add('ledger', { points: -a.cost, why: a.name, d }); toast('Points used.'); ctx.redraw(); }, 'go sm'), btn('Not yet', async () => { await store.put({ ...a, state: 'no' }); ctx.redraw(); }, 'sm'))),
     r.unchecked && h('a.item', { href: '#/tests' }, icon('test'), h('span.grow', h('b', `Check ${n(r.unchecked, 'test score')}`), h('span.soft', 'Look over the graded questions before you share the report.')), icon('right')),
     !answers(store).length && h('a.item', { href: '#/settings' }, icon('up'), h('span.grow', h('b', 'Bring in earlier work'), h('span.soft', 'Import your file with old answers, scores and the test report.')), icon('right')),
+    !recent.empty && h('a.item', { href: `#/reports/${recent.first}` }, icon('work'), h('span.grow', h('b', `Report for ${weekName(recent.first)}`), h('span.soft', writing(store, recent.first).length ? 'Ready to print or save.' : 'Ready to print. Nobody has written on it yet.')), icon('right')),
     course && now && !now.over && h('a.item', { href: `#/course/${now.week}` }, icon('book'), h('span.grow', h('b', `Week ${now.week}: ${WEEKS[now.week - 1].title}`), h('span.soft', now.day < 2 ? `Today’s lesson: ${WEEKS[now.week - 1].lessons[now.day].title}` : `${DAYS[now.day]} sheet`)), icon('right')),
     !course && h('a.item', { href: '#/course' }, icon('book'), h('span.grow', h('b', `Lessons start again ${day(s.start)}`), h('span.soft', `With week ${s.from}. Until then he sees the practice test and daily practice.`.replace('he sees', 'the student sees'))), icon('right'))
   ].filter(Boolean);

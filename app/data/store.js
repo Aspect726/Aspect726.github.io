@@ -26,7 +26,8 @@ export class BrowserDisk {
 }
 
 // Answers are split by month so that a save stays small.
-export const pathOf = row => row.id.startsWith('a:') ? `data/answers-${row.d.slice(0, 7)}.json` : 'data/main.json';
+// Reports have a file of their own, so writing them never collides with new answers.
+export const pathOf = row => /^(report|say):/.test(row.id) ? 'data/reports.json' : row.id.startsWith('a:') ? `data/answers-${row.d.slice(0, 7)}.json` : 'data/main.json';
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
 export class Store {

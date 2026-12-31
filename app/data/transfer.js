@@ -1,13 +1,15 @@
 // Files going in and out: marks from a graded test, scores, and full backups.
 //   marks   {"type":"marks","marks":[{"q":1,"score":2,"said":"…","right":"…","causes":[{"cause":"slip","points":1,"note":"…"}],"image":"data:image/png;base64,…"}]}
 //   scores  {"type":"scores","scores":[{"title":"…","date":"2027-01-05","score":18,"max":20,"kind":"Quiz","note":"…"}]}
+//   report  {"type":"report","week":"2027-02-06","write":[{"id":"summary","title":"…","text":"…"}]}
 //   backup  {"type":"backup","rows":[…],"files":{"name.png":"base64"}}
 import { QUESTIONS, CAUSES } from '../content/test.js';
 import { skill } from '../content/skills.js';
 import { fromB64 } from './crypto.js';
 import { putFiles } from './sync.js';
+import { readReport, saveReport } from '../weekly.js';
 const isDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d));
-const PREFIX = /^(a|mark|score|week|sheet|key|prize|ledger|pt|ask|note):|^settings$/;
+const PREFIX = /^(a|mark|score|week|sheet|key|prize|ledger|pt|ask|note|report|say):|^settings$/;
 export function readImport(text) {
   let d; try { d = JSON.parse(text); } catch { throw new Error('This is not a JSON file. Export it again, or ask for a new one.'); }
   const rows = [], files = [];
@@ -33,15 +35,23 @@ export function readImport(text) {
     if (!rows.length) throw new Error('This file has no scores in it.');
     return { rows, files, say: `Added ${rows.length} score${rows.length > 1 ? 's' : ''}.` };
   }
-  throw new Error('The site does not know this kind of file. It takes a marks file, a scores file or a backup.');
+  if (d.type === 'report') return { ...readReport(d), files, report: true, say: 'Added the writing to the weekly report.' };
+  throw new Error('The site does not know this kind of file. It takes a marks file, a scores file, a report file or a backup.');
 }
 export async function importText(store, text) {
-  const r = readImport(text); if (r.files.length) await putFiles(store, r.files);
+  const r = readImport(text); if (r.report) { await saveReport(store, r); return r; }
+  if (r.files.length) await putFiles(store, r.files);
   // Settings fill in what is missing here. They never replace a choice already made on this device.
   const own = store.get('settings'), theirs = r.keep && own && r.rows.find(x => x.id === 'settings');
   if (theirs) { const { t, ...rest } = theirs; r.rows = r.rows.filter(x => x !== theirs); await store.put({ ...rest, ...own }); }
   if (r.keep) { const count = await store.merge(r.rows, { mark: true }); store.changed('here'); return { say: count ? `Added ${count.toLocaleString('en-US')} records.` : 'Everything in this file is already here.' }; }
   await store.put(...r.rows.map(x => ({ ...(store.get(x.id) || {}), ...x })));
-  if (r.date) await store.set('settings', { testDate: r.date }); return r;
+  if (r.date) {
+    // Each mark keeps the day of its own part of the test, so it lands in the right weekly report.
+    const was = store.get('settings')?.testDate, now = new Set(r.rows.map(x => x.id));
+    await store.put(...r.rows.map(x => ({ ...store.get(x.id), d: r.date })), ...(was ? store.list('mark:').filter(x => !x.d && !now.has(x.id)).map(x => ({ ...x, d: was })) : []));
+    await store.set('settings', { testDate: r.date });
+  }
+  return r;
 }
 export const exportAll = store => JSON.stringify({ type: 'backup', made: new Date().toISOString(), rows: [...store.rows.values()] });

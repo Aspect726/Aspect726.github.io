@@ -2,7 +2,7 @@
 import { Offline } from './github.js';
 
 // One row on each line, in order, so that every save is a small change.
-const pack = rows => new TextEncoder().encode(`[\n${rows.sort((a, b) => (a.id < b.id ? -1 : 1)).map(r => JSON.stringify(r)).join(',\n')}\n]\n`);
+export const pack = rows => new TextEncoder().encode(`[\n${rows.sort((a, b) => (a.id < b.id ? -1 : 1)).map(r => JSON.stringify(r)).join(',\n')}\n]\n`);
 const unpack = bytes => JSON.parse(new TextDecoder().decode(bytes));
 
 export class Sync {

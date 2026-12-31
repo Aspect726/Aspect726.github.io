@@ -60,6 +60,31 @@ The PDFs in `sheets/` are the printed sheets for weeks 1 to 3. They must stay ex
 }
 ```
 
+## Weekly reports
+
+**Reports** in the teacher portal has one report for each week, Saturday to Friday. It combines online practice, paper scores and the practice test. **Print or save as PDF** uses the browser's print window. **Edit** adds writing and moves, hides or renames parts.
+
+Claude can write on a report in two ways:
+
+- **With this repository:** run `node tools/report.mjs facts <date>`, write a report file, and run `node tools/report.mjs add <file>`. It saves to `data/reports.json` on `student-data`, and the site picks it up.
+- **In any chat:** open a report and press **Ask Claude**. Copy the week, paste it into the chat, then paste the answer back.
+
+```json
+{
+  "type": "report",
+  "week": "2027-02-06",
+  "title": "A headline for the week",
+  "write": [
+    { "id": "summary", "title": "Summary", "text": "Text with **bold**, {3/4} and\n- lists", "after": "top" },
+    { "id": "retry", "title": "Two tries", "text": "", "after": "paper", "bars": [{ "name": "First try", "value": 57 }] }
+  ],
+  "hide": ["mistakes"],
+  "remove": ["old-note"]
+}
+```
+
+`week` is a Saturday. `after` and `hide` use `top`, `numbers`, `days`, `paper`, `test`, `skills`, `mistakes` and `next`. `order` takes a full list of those names and writing ids. `bars` go from 0 to 100, and `table` takes `cols` and `rows`. An `id` that is used again replaces the earlier writing.
+
 ## Run it on your computer
 
 ```sh
