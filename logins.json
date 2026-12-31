@@ -1,0 +1,18 @@
+{
+ "version": 1,
+ "users": [
+  {
+   "role": "teacher",
+   "salt": "IFLe3xgE5ik5kdOSsrrRsw==",
+   "iterations": 600000,
+   "box": "AQCrQE8u2h0DYo4K4dFq5xSL8ERaZZMgrGunPU8BYiG17IcbluIf8fse2/JAYePnOQIphmdrtqR89ZyWSG02MR60aplQ5DdlTUhKCMzx3mZYB2NQhrFlC6ZQl4XnVQv8MrZet2U="
+  },
+  {
+   "role": "student",
+   "salt": "Cj+5zBNSHZfDdcjxv6Q5kA==",
+   "iterations": 600000,
+   "box": "AQC76uZhD0b2kIlLWgv7I6ycYHeL06cX+ginTi54X1cYrP/qRvxWsS8kt6GdEi2f9nfmCHhizotfSMZH6qTy95G6XOiGLmPugObMt9/rMbASIaQzSNXyjggj1at/Wiu2t8jBEks="
+  }
+ ],
+ "token": "AQDa6bKes6voo3koQ3T7KJYfqFwY3zs6T6A3p4c1Mtfd3GkqK2PkunBdJaUTbqvFP0T40R2uwlxOupvnFIiHGjrrKzWITOYEP8ldmflk/iKV/og8yRWeiMtDQ7XWDSEITKV8wh7Oxm3AMKqbndD6iW0qS66Wuu1zIXxHDaI="
+}
