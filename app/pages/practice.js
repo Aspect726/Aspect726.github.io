@@ -11,6 +11,7 @@ import { explorer } from '../explore.js';
 
 export const steps = list => h('ol.work', list.map(t => h('li', m(t))));
 const pick = list => list[Math.floor(Math.random() * list.length)];
+const ASK = ['What is the question asking for?', 'Read it twice, then plan.', 'Try it on scratch paper first.', 'About how big should the answer be?'];
 const YES = ['Correct!', 'Nice work!', 'You got it!', 'Exactly right!', 'Great thinking!'], RUN = { 3: '3 in a row!', 5: '5 in a row! You are on fire!', 10: '10 in a row! Amazing!', 15: '15 in a row! Unstoppable!', 20: '20 in a row! Legendary!' };
 // Steps that open one at a time, so there is time to think about each.
 function walk(list, answer) {
@@ -33,14 +34,15 @@ export function practice(ctx, opts) {
   function next() {
     const p = opts.pick(recent), q = make(p.skill, p.level, `${Date.now()}-${Math.random()}`); recent.push(p.skill);
     let hints = 0, saved = false, tries = 0, finished = false; const began = Date.now(), hintBox = h('div.hints', { 'aria-live': 'polite' }), side = h('div.toolbox');
-    const boxes = answerBoxes(q, () => finished ? next() : check()); keys = boxes.keys;
+    const parts = q.fields.length, helper = h('span.buddy'), mood = v => helper.replaceChildren(...buddy(store, v).childNodes), tip = h('p.tip', parts > 1 ? `This one needs ${parts} answers.` : pick(q.fields[0].type === 'num' ? ASK : ASK.slice(0, 2))); mood('idle');
+    const say = h('div.asker', helper, h('div.talk', tip, hintBox)), boxes = answerBoxes(q, () => finished ? next() : check()); keys = boxes.keys;
     const save = ok => { if (saved) return null; saved = true; done++; if (ok) { right++; run++; best = Math.max(best, run); } else run = 0;
       const at = Date.now(), d = dateOf(at), before = count(); store.put({ id: `a:${at.toString(36)}${Math.random().toString(36).slice(2, 6)}`, at, d, skill: q.skill, level: q.level, x: plain(q.text), g: boxes.given(), r: plain(answersText(q)), ok, sec: Math.min(1800, Math.round((at - began) / 1000)), ...(hints ? { hint: hints } : {}), src: opts.daily ? 'daily' : 'skill', ...(q.fig ? { seed: q.seed, which: q.which } : {}) });
       const c = count(), got = countPoints(store, d); earned += got; drawTop(ok ? 'happy' : 'oops');
       return { points: got, goal: before < s.goal && c >= s.goal, quarter: [.25, .5, .75].some(v => before < s.goal * v && c >= s.goal * v) }; };
     // The bar at the bottom: what happened, and what to do next.
-    const bar = (kind, mood, title, detail, ...acts) => { foot.className = `playfoot ${kind}`; foot.replaceChildren(h('div.footin', { role: 'status' }, buddy(store, mood, 'big'), h('div.say', h('h2', title), detail), h('div.row.acts', acts))); };
-    const idle = () => { foot.className = 'playfoot'; foot.replaceChildren(h('div.footin', h('div.row.tools', hints < q.hints.length && btn(hints ? 'Another hint' : 'Hint', () => { hintBox.append(h('div.bubble', buddy(store, 'think'), h('p', m(q.hints[hints++])))); hintBox.lastChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); sound.tap(); idle(); }, '', { icon: 'hint' }), toolButton('Scratch paper', 'paper', 'pencil'), toolButton('Play with it', 'toy', 'toy')), btn('Check', check, 'go big'))); };
+    const bar = (kind, mood0, title, detail, ...acts) => { mood(mood0); tip.hidden = true; foot.className = `playfoot ${kind}`; foot.replaceChildren(h('div.footin', { role: 'status' }, buddy(store, mood0, 'big'), h('div.say', h('h2', title), detail), h('div.row.acts', acts))); };
+    const idle = () => { mood(hints ? 'think' : 'idle'); foot.className = 'playfoot'; foot.replaceChildren(h('div.footin', h('div.row.tools', hints < q.hints.length && btn(hints ? 'Another hint' : 'Hint', () => { tip.hidden = true; hintBox.append(h('div.bubble', h('p', m(q.hints[hints++])))); hintBox.lastChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); sound.tap(); idle(); }, '', { icon: 'hint' }), toolButton('Scratch paper', 'paper', 'pencil'), toolButton('Play with it', 'toy', 'toy')), btn('Check', check, 'go big'))); };
     const toolButton = (name, id, ic) => { const b = btn(h('span.lbl', name), () => { tool = tool === id ? '' : id; showTool(); idle(); }, tool === id ? 'on' : '', { icon: ic, 'aria-pressed': String(tool === id) }); b.setAttribute('aria-label', name); return b; };
     const showTool = () => { side.replaceChildren(...(tool === 'paper' ? [scratch()] : tool === 'toy' ? [explorer(q.skill, store)] : [])); card.classList.toggle('open', Boolean(tool)); if (tool) side.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
     const finish = () => { finished = true; boxes.lock(true); };
@@ -49,7 +51,7 @@ export function practice(ctx, opts) {
     function teach(title, say) { finish(); drawTop('think'); bar('teach', 'think', title, h('div.stack.tight', say && h('p', m(say)), walk(q.steps, answersText(q)), h('p.small', lesson())), nextBtn()); focus(); }
     function check() {
       const res = grade(q, boxes.read());
-      if (res.retry) { if (!res.fields.some(f => f.state === 'unreadable')) boxes.mark(res); hintBox.querySelector('.retry')?.remove(); hintBox.append(h('div.bubble.retry', buddy(store, 'think'), h('p', m(res.say)))); hintBox.lastChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
+      if (res.retry) { if (!res.fields.some(f => f.state === 'unreadable')) boxes.mark(res); hintBox.querySelector('.retry')?.remove(); tip.hidden = true; mood('think'); hintBox.append(h('div.bubble.retry', h('p', m(res.say)))); hintBox.lastChild.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); return; }
       hintBox.querySelector('.retry')?.remove(); boxes.mark(res); tries++; const first = !saved, news = save(res.ok);
       if (res.ok) { finish(); card.classList.add('won'); sound.right(first ? run : 1);
         const extra = [news?.goal && 'You met today’s goal!', news?.quarter && 'Checkpoint reached!', news?.points && (news.points === 1 ? 'You earned a point!' : `You earned ${news.points} points!`)].filter(Boolean);
@@ -59,7 +61,7 @@ export function practice(ctx, opts) {
       if (tries > 1) return teach('Let’s work it out together', '');
       bar('no', 'oops', 'Not quite. Try once more!', h('p', m(res.say || q.hints[0] || 'Check each step once more.')), btn('Show me how', () => teach('Here is how it works', '')), btn('Try again', () => { idle(); drawTop(); boxes.focus(); }, 'go big')); focus();
     }
-    const split = q.fields.some(f => f.type !== 'choice') || q.fig, card = h('section.qcard', { class: split ? 'split' : '' }, h('div.qleft', h('div.row.between.qmeta', h('a.tag.blue', { href: `#/skill/${q.skill}` }, skillName(q.skill)), h('span.lvl', { role: 'img', 'aria-label': `Level ${q.level} of 3` }, [1, 2, 3].map(i => h('i', { class: i <= q.level ? 'on' : '' })))), h('div.q', { math: q.text }), q.fig && q.skill !== 'reflect' && h('div.qfig', { svg: q.fig }), hintBox), boxes.el, side);
+    const split = q.fields.some(f => f.type !== 'choice') || q.fig, card = h('section.qcard', { class: split ? 'split' : '' }, h('div.qleft', h('div.row.between.qmeta', h('a.tag.blue', { href: `#/skill/${q.skill}` }, skillName(q.skill)), h('span.lvl', { role: 'img', 'aria-label': `Level ${q.level} of 3` }, [1, 2, 3].map(i => h('i', { class: i <= q.level ? 'on' : '' })))), h('div.q', { math: q.text }), q.fig && q.skill !== 'reflect' && h('div.qfig', { svg: q.fig }), say), boxes.el, side);
     body.replaceChildren(card); idle(); drawTop(); if (tool) showTool(); body.scrollTo?.(0, 0); scrollTo(0, 0); if (matchMedia('(hover:hover)').matches) boxes.focus(); page.current = q;
     link2stop();
   }

@@ -47,8 +47,18 @@ function arctic() {
   const penguin = '<ellipse cy="-46" rx="38" ry="52" fill="#1d2548"/><ellipse cy="-38" rx="25" ry="40" fill="#fff"/><circle cx="-10" cy="-70" r="5" fill="#1d2548"/><circle cx="10" cy="-70" r="5" fill="#1d2548"/><path d="M-8-62h16l-8 11z" fill="#ffa62b"/><path d="M-24 2h20v7h-26zM4 2h20l6 7H4z" fill="#ffa62b"/><path d="M-34-26h68v12h-68z" fill="#ff5a6e"/><path d="M12-22h14v34H12z" fill="#ff5a6e"/>';
   return sky('ar', [[0, '#0a1440'], [.5, '#1a3f7a'], [.8, '#3fa0a8'], [1, '#c9f7ea']]) + stars(90, 'arctic', 480) + `<defs>${grad('ar-a', [[0, '#5cffc1', 0], [.5, '#5cffc1', .75], [1, '#5cffc1', 0]])}${grad('ar-b', [[0, '#c77dff', 0], [.5, '#c77dff', .7], [1, '#c77dff', 0]])}</defs><g class="aur"><path d="M-40 330C200 130 420 420 700 250s520-160 960-40v190C1300 260 1000 330 720 430S260 330-40 500z" fill="url(#ar-a)"/></g><g class="aur b"><path d="M-40 210C300 40 520 260 860 130s560-20 800-70v150C1300 210 1100 190 860 290S300 200-40 360z" fill="url(#ar-b)"/></g>` + '<path d="M120 700 380 400l90 90 130-150 330 360z" fill="#2b5b8c"/><path d="M380 400l90 90 130-150 90 100-60-14-50 54-44-50-50 70-40-50-52 20-40-4z" fill="#eafcff"/><path d="M900 700l250-270 100 100 90-90 270 260z" fill="#244f7e"/><path d="M1150 430l100 100 90-90 70 68-60-10-40 40-54-40-50 50-60-60-60 16z" fill="#eafcff"/>' + land(690, 26, 240, 60, '#bfe9f5') + at(170, 800, 1.1, tree) + at(330, 780, .8, tree) + at(1450, 800, 1.25, tree) + at(1290, 775, .75, tree) + land(785, 22, 210, 500, '#e6fbff') + at(1080, 850, 1.1, penguin, 'hop') + at(1170, 862, .8, penguin, 'hop slow') + land(866, 10, 160, 0, '#fff');
 }
+// A sunny day. It is the first world, bright and calm enough to work in front of.
+function meadow() {
+  const tree = (f, g) => `<path d="M-9 0h18l-4-70h-10z" fill="#a9795a"/><circle cx="-30" cy="-92" r="38" fill="${f}"/><circle cx="30" cy="-92" r="38" fill="${f}"/><circle cy="-128" r="46" fill="${f}"/><circle cx="-10" cy="-138" r="24" fill="${g}"/>`;
+  const balloon = '<path d="M0-110c62 0 92 44 92 88 0 50-52 84-70 116h-44C-40 62-92 28-92-22c0-44 30-88 92-88z" fill="#ed927f"/><path d="M0-110c26 0 40 44 40 88 0 50-24 84-30 116h-20c-6-32-30-66-30-116 0-44 14-88 40-88z" fill="#faebc2"/><path d="M-20 94l6 34M20 94l-6 34" stroke="#8a6248" stroke-width="3"/><rect x="-19" y="126" width="38" height="28" rx="6" fill="#b98a63"/>';
+  const flower = f => `<path d="M0 0v-26" stroke="#5fa86a" stroke-width="4"/><g fill="${f}"><circle cx="-7" cy="-33" r="7"/><circle cx="7" cy="-33" r="7"/><circle cy="-41" r="7"/><circle cy="-26" r="7"/></g><circle cy="-33" r="5" fill="#fff4cf"/>`;
+  let bloom = ''; const r = rng('meadow'), hue = ['#b6a2df', '#ed927f', '#f3ce70', '#7399ec', '#fff']; for (let i = 0; i < 34; i++) bloom += at(r.int(10, 1590), r.int(840, 898), r.int(6, 11) / 10, flower(r.pick(hue)));
+  return sky('me', [[0, '#a9d8f7'], [.55, '#dff1fb'], [.85, '#fdf6e0']]) + '<circle cx="1330" cy="170" r="150" fill="#ffe9a3" opacity=".45"/><circle cx="1330" cy="170" r="88" fill="#ffd86b"/>' + at(330, 190, 1.4, cloud('#ffffff', .95), 'drift') + at(860, 120, 1, cloud('#ffffff', .85), 'drift slow') + at(1180, 330, .8, cloud('#ffffff', .8), 'drift') + at(1450, 430, .85, balloon, 'float slow') + at(560, 360, .42, balloon, 'float') + land(660, 40, 280, 100, '#c6e6b4') + at(240, 670, .7, tree('#8ccb8f', '#a3d9a2')) + at(1120, 690, .6, tree('#8ccb8f', '#a3d9a2')) + land(735, 30, 220, 600, '#a5d79a') + at(90, 800, 1.3, tree('#6fbb7f', '#8bcd95'), 'sway') + at(1510, 800, 1.45, tree('#6fbb7f', '#8bcd95'), 'sway') + land(815, 20, 190, 250, '#86c787') + bloom;
+}
+// light: dark words are used on top of it.
 // need: right answers to unlock. acc, deep, wash: the button color, its shadow and a pale tint.
 export const WORLDS = [
+  { id: 'meadow', name: 'Sunny Hills', need: 0, draw: meadow, light: true, acc: '#6b55a8', deep: '#4d3a86', wash: '#efeaf9', pop: '#f3ce70' },
   { id: 'space', name: 'Deep Space', need: 0, draw: space, acc: '#6d4cd6', deep: '#4c30a8', wash: '#efeaf9', pop: '#f3ce70' },
   { id: 'jungle', name: 'Dino Jungle', need: 0, draw: jungle, acc: '#167c3b', deep: '#0d5a29', wash: '#e2f6e2', pop: '#ffb020' },
   { id: 'reef', name: 'Coral Reef', need: 60, draw: reef, acc: '#0a7683', deep: '#06555f', wash: '#ddf6f4', pop: '#ff8f3f' },
@@ -82,12 +92,13 @@ export function buddySvg(id, mood = 'idle') {
 export const buddy = (store, mood, cls = '') => h('span', { class: `buddy ${cls}`, svg: buddySvg(look(store).buddy, mood) });
 
 export const starCount = store => answers(store).filter(a => a.ok).length;
-export const look = store => { const l = store?.get('look') || {}; return { world: 'space', buddy: 'quad', ...l }; };
+export const look = store => { const l = store?.get('look') || {}; return { world: 'meadow', buddy: 'quad', theme: 'light', ...l }; };
 export const worldOf = store => WORLDS.find(w => w.id === look(store).world) || WORLDS[0];
 export function setLook(store, patch) { return store.set('look', { ...look(store), ...patch }); }
 // Paints the world behind the page and sets the colors that go with it.
 let shown = '';
 export function paint(store) {
   const w = worldOf(store); let e = document.getElementById('scene'); if (!e) { e = h('div', { id: 'scene' }); document.body.prepend(e); }
+  document.documentElement.dataset.sky = w.light && document.documentElement.dataset.theme !== 'dark' ? 'light' : 'dark';
   if (shown !== w.id) { e.innerHTML = sceneSvg(w); shown = w.id; const st = document.documentElement.style; for (const k of ['acc', 'deep', 'wash', 'pop']) st.setProperty(`--${k}0`, w[k]); }
 }
