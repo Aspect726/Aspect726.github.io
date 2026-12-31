@@ -74,7 +74,10 @@ input[type=range]{appearance:none;width:100%;height:14px;border-radius:9px;margi
 
 @keyframes pop{from{transform:scale(.6)}60%{transform:scale(1.15)}}@keyframes hop{30%{transform:translateY(-14px)}60%{transform:translateY(0)}78%{transform:translateY(-5px)}}
 @media (prefers-reduced-motion:no-preference){
-  .buddyart.happy{animation:hop .7s ease-out 2}.buddyart.oops{animation:shake .4s}.wave{transform-box:fill-box;transform-origin:0 100%}.wave:not(.r){transform-origin:100% 100%}.idle .wave.r{animation:wave 3.6s ease-in-out infinite}.happy .wave.r,.happy .wave{animation:wave .5s ease-in-out 4}@keyframes wave{0%,60%,100%{rotate:0deg}70%,90%{rotate:14deg}80%{rotate:-9deg}}
+  .buddyart.happy{animation:hop .7s ease-out 2}.buddyart.oops{animation:shake .4s}.wave{transform-box:fill-box;transform-origin:0 100%}.wave:not(.r){transform-origin:100% 100%}.idle .wave.r{animation:wave 11s ease-in-out 2s infinite}.happy .wave.r{animation:hello 1.8s ease-in-out}.happy .wave:not(.r){animation:hello2 1.8s ease-in-out}
+  @keyframes wave{0%,24%,100%{rotate:0deg}6%,18%{rotate:9deg}12%{rotate:-3deg}}@keyframes hello{0%,100%{rotate:0deg}25%,75%{rotate:9deg}50%{rotate:-3deg}}@keyframes hello2{0%,100%{rotate:0deg}25%,75%{rotate:-9deg}50%{rotate:3deg}}
+  /* On the login page each character waves once, slowly, and then stands still. */
+  .crew .buddyart{animation:none!important}.crew .wave{animation:none!important}.crew .wave.r{animation:hello 2.4s ease-in-out .5s!important}.crew .buddy:nth-child(2) .wave.r{animation-delay:.9s!important}.crew .buddy:nth-child(3) .wave.r{animation-delay:1.3s!important}.crew .buddy:nth-child(4) .wave.r{animation-delay:1.7s!important}
   .eye{transform-box:fill-box;transform-origin:center;animation:blink 4.600s infinite}@keyframes blink{0%,95%,100%{scale:1 1}97.500%{scale:1 .1}}
   .shake{animation:shake .4s}@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
   .qcard{animation:deal .28s cubic-bezier(.3,1.4,.6,1)}.qcard.shake{animation:shake .4s}@keyframes deal{from{opacity:0;transform:translateY(24px) scale(.98)}}.playfoot:is(.good,.no,.teach){animation:rise .22s ease-out}@keyframes rise{from{transform:translateY(40%);opacity:.4}}.pop{animation:pop .3s}.mission.pop{animation:nudge .35s}@keyframes nudge{40%{scale:1.03}}.bubble{animation:deal .25s}
