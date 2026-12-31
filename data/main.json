@@ -22,7 +22,7 @@
 {"t":1798588800000,"id":"key:w3d6","items":["x = 6.25","y = 0.7","m = 15","9 cm","y = 7x","n = 8","m = 9","6.5 cm","y = x + 12","p is the input; c = 12","{5/9}","10x + 15","5.932","30","13.976","8","0.09","5y + 15","4(5x + 2)","5x + 10","Miles driven: you choose how far to go, and the cost follows from it."]},
 {"t":1798588800000,"id":"ledger:old-2026-11-21-35","points":1,"why":"Answered 35 questions","d":"2026-11-21"},
 {"t":1798588800000,"id":"ledger:old-2026-11-21-45","points":1,"why":"Answered 45 questions","d":"2026-11-21"},
-{"world":"reef","buddy":"quad","theme":"light","id":"look","t":1798698433649},
+{"world":"reef","buddy":"pip","theme":"light","id":"look","t":1798698440727},
 {"t":1798687451626,"id":"mark:1","score":0.5,"said":"1, 2, 3, 4, 6, 8, 9, 12, 18, 36, 72. Circled 1, 2 and 3.","right":"24 is also a factor. The primes are 2 and 3.","causes":[{"cause":"slip","points":1,"note":"24 is missing. Its partner, 3, is on the list."},{"cause":"teach","points":1,"note":"1 is circled as a prime. It is not one."}],"note":"","checked":true,"img":"test-q1.png"},
 {"t":1798588800000,"id":"mark:10","score":3,"said":"(a) 3 {3/5} (b) 6 (c) 1 {5/24} (d) 1 {5/12}","right":"(c) {11/24}","causes":[{"cause":"directions","points":1,"note":"In (c) the numbers were added. {5/6} + {3/8} is exactly 1 {5/24}. Circle the operation sign first."}],"note":"In (a) the top of the fraction is smudged. I read it as 3 and gave the point.","checked":true,"img":"test-q10.png","skills":["frac-add-sub"]},
 {"t":1798588800000,"id":"mark:11","score":3,"said":"0.6, {5/8}, 0.65, {2/3}, {7/10}. Then {255/400}, between {250/400} and {260/400}.","right":"The same. Any number between 0.625 and 0.65 works.","causes":[],"note":"","checked":true,"img":"test-q11.png"},
