@@ -106,7 +106,7 @@ function pointForm(ctx) {
 }
 export function passwordFields(role) {
   const user = input({ autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' }), pass = input({ autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
-  return { user, pass, el: h('div.formgrid', field(role === 'student' ? 'Student username' : 'Your username', user), field(role === 'student' ? 'Student password' : 'Your password', pass, 'At least 10 characters')), suggest: btn('Suggest a password', () => { pass.value = suggestPassword(); }, 'quiet sm'), problem: () => !user.value.trim() ? 'Type a username.' : passwordProblem(pass.value) };
+  return { user, pass, el: h('div.formgrid', field(role === 'student' ? 'Student username' : 'Your username', user), field(role === 'student' ? 'Student password' : 'Your password', pass)), suggest: btn('Suggest a password', () => { pass.value = suggestPassword(); }, 'quiet sm'), problem: () => !user.value.trim() ? 'Type a username.' : passwordProblem(pass.value) };
 }
 function loginForm(ctx, role) {
   const f = passwordFields(role); dialog(role === 'student' ? 'Change the student login' : 'Change your login', h('div.stack', f.el, h('div', f.suggest), h('p.soft.small', 'Write it down before you save. The site cannot show it to you later.')), close => [btn('Save', async e => { const p = f.problem(); if (p) return toast(p); const b = e.currentTarget; b.disabled = true; try { await changeLogin(ctx.session, role, f.user.value, f.pass.value); close(); toast('Saved. It works in about two minutes.'); } catch (err) { b.disabled = false; toast(err.message); } }, 'go'), btn('Cancel', close)]);
