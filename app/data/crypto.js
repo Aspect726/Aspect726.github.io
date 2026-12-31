@@ -42,12 +42,8 @@ export async function tryLogin(accounts, username, password) {
   }));
   return tries.find(Boolean) || null;
 }
-export function passwordProblem(p) {
-  if (p.length < 10) return 'Use at least 10 characters. Four short words work well.';
-  if (new Set(p.toLowerCase()).size < 5) return 'Use more different letters.';
-  if (/^(.)\1+$|password|12345|qwerty/i.test(p)) return 'That is easy to guess. Try four random words.';
-  return '';
-}
+// Any password is allowed. The setup page says why a longer one is safer.
+export const passwordProblem = p => p ? '' : 'Type a password.';
 const WORDS = 'acorn amber anchor apple arrow atlas autumn badge bagel bamboo banjo barley basil basket beacon beaver bench birch biscuit blanket blossom bottle boulder branch bridge bronze brook bucket buffalo bundle butter cabin cactus camel candle canoe canvas canyon carpet carrot castle cedar cello cherry chess chimney cider circle clover cobalt cobra cocoa comet compass copper coral cotton cougar coyote cradle crater cricket crystal daisy dolphin donkey dragon drum eagle easel echo elbow ember engine falcon feather ferry fiddle fern field finch flag flint flute forest fossil fox galaxy garden garlic garnet geyser ginger glacier goose granite grape gravel guitar hammer hammock harbor harvest hazel helmet heron hiking hollow honey hornet igloo indigo island ivory jacket jaguar jasmine jelly jigsaw jungle kayak kettle kitten koala ladder lagoon lantern lemon lentil lily lizard llama lobster locket lunar magnet mango maple marble meadow melon mint mirror mitten monsoon moose mosaic muffin mustard nectar needle nickel noodle nutmeg oasis oatmeal ocean olive onion orbit orchid otter oyster paddle panda panther parrot pasta peach peanut pebble pelican pencil penguin pepper piano pickle pigeon pillow pine planet plum pocket pony popcorn poppy potato prairie pretzel pumpkin puzzle quartz quilt rabbit raccoon radish rainbow raisin raven ribbon river robin rocket saddle saffron salmon sandal satin saturn scarf scooter seal shadow shell sierra silver sketch sled spider spinach spruce squash squid stable statue stream sunset swan sweater syrup tango teapot tiger timber toast tomato tower tractor trail tulip tundra turkey turnip turtle umbrella valley vanilla velvet violet violin walnut walrus willow window winter wizard wombat yogurt zebra zigzag'.split(' ');
 export function suggestPassword() {
   const pick = n => { for (;;) { const [x] = crypto.getRandomValues(new Uint32Array(1)); if (x < 2 ** 32 - 2 ** 32 % n) return x % n; } };

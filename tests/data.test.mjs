@@ -81,7 +81,7 @@ test('scanned pictures are uploaded once and downloaded when needed', async () =
 });
 test('passwords and keys are checked', async () => {
   for (let i = 0; i < 50; i++) assert.equal(passwordProblem(suggestPassword()), '');
-  assert.ok(passwordProblem('short')); assert.ok(passwordProblem('password1234'));
+  assert.equal(passwordProblem('abc'), ''); assert.ok(passwordProblem(''));
   const f = fakeGitHub(); assert.ok((await checkToken('good-token', hub(f)('good-token'))).ok); assert.match((await checkToken('bad', hub(f)('bad'))).problem, /does not know/);
   assert.equal(pathOf({ id: 'a:1', d: '2027-03-02' }), 'data/answers-2027-03.json');
 });
