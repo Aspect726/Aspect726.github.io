@@ -10,6 +10,7 @@ import { dailyPractice, skillPractice } from './pages/practice.js';
 import { skillPage } from './pages/lesson.js';
 import { progressPage } from './pages/progress.js';
 import { weekSheet, printPage, customPage } from './pages/sheetview.js';
+import { reportsPage, reportPage, allReports } from './pages/weekly.js';
 import * as S from './pages/student.js';
 import * as T from './pages/teacher.js';
 import { look, setLook, paint } from './worlds.js';
@@ -25,7 +26,7 @@ const SAY = { idle: 'Starting', syncing: 'Saving…', waiting: 'Saving soon', sa
 const nav = () => {
   const s = settings(ctx.store);
   return ctx.role === 'teacher'
-    ? [['', 'Overview', 'today', T.openAsks(ctx.store).length], ['progress', 'Progress', 'progress'], ['tests', 'Tests', 'test'], ['course', 'Curriculum', 'book'], ['practice', 'Lessons', 'practice'], ['print', 'Print', 'print'], ['settings', 'Settings', 'settings']]
+    ? [['', 'Overview', 'today', T.openAsks(ctx.store).length], ['progress', 'Progress', 'progress'], ['reports', 'Reports', 'work'], ['tests', 'Tests', 'test'], ['course', 'Curriculum', 'book'], ['practice', 'Lessons', 'practice'], ['print', 'Print', 'print'], ['settings', 'Settings', 'settings']]
     : [['', 'Home', 'today'], phase(s) === 'course' ? ['weeks', 'Lessons', 'book'] : ['test', 'Test', 'test'], ['practice', 'Practice', 'practice'], ['progress', 'Progress', 'progress'], ['rewards', 'Rewards', 'rewards'], ...(phase(s) === 'course' ? [['test', 'Test', 'test']] : [])];
 };
 const belongs = { skill: 'practice', daily: '', work: 'progress' };
@@ -36,6 +37,7 @@ function page(p) {
   if (a === 'practice') return S.practicePage(ctx);
   if (a === 'progress') return progressPage(ctx);
   if (a === 'print' && b === 'week' && +c >= 1 && +c <= 12 && +d >= 0 && +d <= 6) return weekSheet(ctx, +c, +d);
+  if (t && a === 'reports') return b === 'all' ? allReports(ctx) : /^\d{4}-\d\d-\d\d$/.test(b || '') ? reportPage(ctx, b) : reportsPage(ctx);
   if (t) return a === '' ? T.overviewPage(ctx) : a === 'tests' ? T.testsPage(ctx, b) : a === 'course' ? T.coursePage(ctx, b) : a === 'work' ? T.workPage(ctx, b) : a === 'settings' ? T.settingsPage(ctx) : a === 'print' ? (b === 'sheet' ? customPage(ctx) : printPage(ctx, b)) : lost();
   return a === '' ? S.todayPage(ctx) : a === 'daily' ? dailyPractice(ctx) : a === 'test' ? S.testPage(ctx, b) : a === 'rewards' ? S.rewardsPage(ctx) : a === 'weeks' ? S.weeksPage(ctx) : lost();
 }
@@ -53,7 +55,7 @@ function show() {
   ctx.lines.clear(); let body; try { body = page(parts); } catch (e) { console.error(e); body = h('div.page', h('h1', 'This page ran into a problem'), h('p.soft', 'Your work is safe. Go back to the start and try again.'), h('div', link('Go to the start', '#/', 'go'))); }
   ctx.quiet = parts[0] === 'daily' || (parts[0] === 'practice' && parts[1] && ctx.role === 'student');
   if (body.classList.contains('play')) { root.replaceChildren(body); document.title = `${body.querySelector('h1').textContent} | donteventry.me`; scrollTo(0, 0); show.last = location.hash; return; }
-  if (body.classList.contains('sheetview')) { root.replaceChildren(body); document.title = 'Print'; scrollTo(0, 0); return; }
+  if (body.classList.contains('sheetview')) { root.replaceChildren(body); document.title = body.dataset.title || 'Print'; if (body.dataset.title) document.documentElement.dataset.theme = 'light'; if (show.last !== location.hash) scrollTo(0, 0); show.last = location.hash; return; }
   const at = belongs[parts[0]] ?? parts[0] ?? '', items = nav(), a = ([id, name, ic, count]) => h('a.nav', { href: `#/${id}`, 'aria-current': id === at ? 'page' : null }, icon(ic), h('span', name), count ? h('span.count', { 'aria-label': `${count} waiting` }, String(count)) : '');
   const small = items.length > 5, out = btn(ctx.demo ? 'Leave the demo' : 'Sign out', signOut, 'quiet sm', { icon: 'out' });
   const side = h('nav.side', { 'aria-label': 'Main' }, h('a.brand', { href: '#/' }, logo(), 'donteventry.me'), items.map((x, i) => { const e = a(x); if (small && i > 3) e.classList.add('wide-only'); return e; }), small && h('button.nav.more', { type: 'button', style: 'border:0;background:none', onclick: moreMenu }, icon('more'), h('span', 'More')), h('div.foot', ctx.demo && h('div', { style: 'padding:0 10px 8px' }, seg([['student', 'Student'], ['teacher', 'Teacher']], ctx.role, v => go(`#/demo/${v}`), 'View as')), ctx.role === 'student' && h('div', lightSwitch()), syncLine(), h('div', out)));

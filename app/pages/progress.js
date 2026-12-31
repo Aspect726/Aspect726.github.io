@@ -5,20 +5,16 @@ import { columns, line, bars, heat } from '../charts.js';
 import { SKILLS, TOPICS, skillName } from '../content/skills.js';
 import { TEST_TOPICS, CAUSES } from '../content/test.js';
 import { addDays, daysBetween } from '../content/course.js';
-import { answers, settings, dateOf, daily, accuracy, pct, allStats, streak, testReport, isKnown, fixList } from '../learn.js';
+import { answers, settings, dateOf, daily, accuracy, pct, allStats, streak, testReport, isKnown, fixList, scores } from '../learn.js';
+import { asked } from '../weekly.js';
 import { stateTag } from './lesson.js';
 import { buddy, starCount, WORLDS } from '../worlds.js';
 import { make, answersText } from '../math/questions.js';
 
 let range = '';
-export function scores(store) {
-  const list = store.list('score:').map(r => ({ ...r, pct: r.missing ? null : r.score / r.max })); const t = testReport(store);
-  if (t.count) list.push({ id: 'test', title: t.count === 82 ? 'Grade 6 practice test' : `Grade 6 practice test, first ${t.count} questions`, kind: 'Test', d: store.get('settings')?.testDate || dateOf(), score: t.got, max: t.of, pct: t.got / t.of });
-  return list.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
-}
 const weekStart = d => addDays(d, -((new Date(`${d}T12:00:00Z`).getUTCDay() + 1) % 7));
 export function answerRow(a) {
-  return h('details.item', { style: 'display:block' }, h('summary', { style: 'cursor:pointer;display:flex;gap:12px;align-items:baseline' }, h('span', { class: a.ok ? 'right-t' : 'wrong-t', style: 'display:inline-flex;align-self:center', role: 'img', 'aria-label': a.ok ? 'Right' : 'Wrong' }, icon(a.ok ? 'check' : 'cross')), h('span.grow', a.x), h('span.soft.nowrap', { style: 'display:inline' }, day(a.d))),
+  return h('details.item', { style: 'display:block' }, h('summary', { style: 'cursor:pointer;display:flex;gap:12px;align-items:baseline' }, h('span', { class: a.ok ? 'right-t' : 'wrong-t', style: 'display:inline-flex;align-self:center', role: 'img', 'aria-label': a.ok ? 'Right' : 'Wrong' }, icon(a.ok ? 'check' : 'cross')), h('span.grow', asked(a)), h('span.soft.nowrap', { style: 'display:inline' }, day(a.d))),
     h('div.stack.tight', { style: 'padding:12px 0 4px 32px' }, a.seed != null && a.which != null && figureOf(a), h('p', 'Answered: ', h('b', a.g || 'nothing')), !a.ok && h('p', 'Correct answer: ', h('b', a.r)), h('p.soft.small', [skillName(a.skill), a.level && `level ${a.level}`, a.sec && time(a.sec), a.hint && n(a.hint, 'hint')].filter(Boolean).join(', '))));
 }
 const figureOf = a => { try { const q = make(a.skill, a.level, a.seed, a.which); return q.fig ? h('div', { svg: q.fig, style: 'max-width:380px' }) : ''; } catch { return ''; } };

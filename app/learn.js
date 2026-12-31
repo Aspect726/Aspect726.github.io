@@ -58,6 +58,12 @@ export function testReport(store) {
   const parts = PARTS.map(p => { const all = QUESTIONS.filter(q => q.part === p.n), list = all.filter(q => m.has(q.n)); return { ...p, graded: list.length === all.length, started: list.length > 0, ...total(list), outOf: add(all, q => q.points) }; });
   return { marks: m, done, topics, causes, parts, ...total(done), unchecked: done.filter(q => !m.get(q.n).checked).length };
 }
+// Every score, with the practice test as one of them.
+export function scores(store) {
+  const list = store.list('score:').map(r => ({ ...r, pct: r.missing ? null : r.score / r.max })); const t = testReport(store);
+  if (t.count) list.push({ id: 'test', title: t.count === 82 ? 'Grade 6 practice test' : `Grade 6 practice test, first ${t.count} questions`, kind: 'Test', d: store.get('settings')?.testDate || dateOf(), score: t.got, max: t.of, pct: t.got / t.of });
+  return list.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+}
 // Skills to fix, most lost points first. Ideas that need teaching weigh double.
 export function fixList(store) {
   const m = marks(store), out = new Map(), stats = allStats(store);
