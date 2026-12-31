@@ -12,11 +12,13 @@ import { progressPage } from './pages/progress.js';
 import { weekSheet, printPage, customPage } from './pages/sheetview.js';
 import * as S from './pages/student.js';
 import * as T from './pages/teacher.js';
-import { paint } from './worlds.js';
+import { look, setLook, paint } from './worlds.js';
 
 const root = document.getElementById('app'); let ctx = null;
-const theme = () => { let t = ''; try { t = localStorage.getItem('theme'); } catch { /* private mode */ } document.documentElement.dataset.theme = t || (matchMedia('(prefers-color-scheme:dark)').matches ? 'dark' : 'light'); };
-theme(); matchMedia('(prefers-color-scheme:dark)').addEventListener('change', theme);
+// Everyone starts in light mode. The student's choice is saved with their work; the teacher's stays on the device.
+const dark = matchMedia('(prefers-color-scheme:dark)');
+const theme = () => { let t = 'light'; if (ctx?.role === 'student') t = look(ctx.store).theme; else if (ctx) { try { t = localStorage.getItem('theme') || t; } catch { /* private mode */ } } document.documentElement.dataset.theme = t === 'auto' ? (dark.matches ? 'dark' : 'light') : t; };
+theme(); dark.addEventListener('change', theme);
 const go = hash => { if (location.hash === hash) show(); else location.hash = hash; };
 const SAY = { idle: 'Starting', syncing: 'Saving…', waiting: 'Saving soon', saved: 'All work is saved', offline: 'Offline. Saved on this device', expired: 'The GitHub key stopped working', error: 'Not saved to GitHub yet' };
 
@@ -37,6 +39,7 @@ function page(p) {
   if (t) return a === '' ? T.overviewPage(ctx) : a === 'tests' ? T.testsPage(ctx, b) : a === 'course' ? T.coursePage(ctx, b) : a === 'work' ? T.workPage(ctx, b) : a === 'settings' ? T.settingsPage(ctx) : a === 'print' ? (b === 'sheet' ? customPage(ctx) : printPage(ctx, b)) : lost();
   return a === '' ? S.todayPage(ctx) : a === 'daily' ? dailyPractice(ctx) : a === 'test' ? S.testPage(ctx, b) : a === 'rewards' ? S.rewardsPage(ctx) : a === 'weeks' ? S.weeksPage(ctx) : lost();
 }
+const lightSwitch = () => { const night = look(ctx.store).theme === 'dark'; return btn(night ? 'Light mode' : 'Dark mode', () => { setLook(ctx.store, { theme: night ? 'light' : 'dark' }); ctx.sync?.now(); ctx.redraw(); }, 'quiet sm', { icon: night ? 'sun' : 'moon' }); };
 const lost = () => h('div.page', h('h1', 'That page does not exist'), h('div', link('Go to the start', '#/', 'go')));
 function syncLine() {
   const b = h('button.syncline', { type: 'button', title: 'Save and check for changes now', onclick: () => ctx.sync ? ctx.sync.now() : toast('This is made-up data. Nothing is saved.') }, h('i'), h('span'));
@@ -45,7 +48,7 @@ function syncLine() {
 function show() {
   const parts = location.hash.replace(/^#\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
   if (parts[0] === 'demo') return demo(parts[1]);
-  document.documentElement.dataset.side = ctx?.role || 'gate'; if (ctx?.role !== 'teacher') paint(ctx?.store);
+  document.documentElement.dataset.side = ctx?.role || 'gate'; theme(); if (ctx?.role !== 'teacher') paint(ctx?.store);
   if (!ctx) { root.replaceChildren(parts[0] === 'setup' ? setup({ enter }) : gate({ enter, note: show.note })); show.note = ''; document.title = 'donteventry.me'; return; }
   ctx.lines.clear(); let body; try { body = page(parts); } catch (e) { console.error(e); body = h('div.page', h('h1', 'This page ran into a problem'), h('p.soft', 'Your work is safe. Go back to the start and try again.'), h('div', link('Go to the start', '#/', 'go'))); }
   ctx.quiet = parts[0] === 'daily' || (parts[0] === 'practice' && parts[1] && ctx.role === 'student');
@@ -53,7 +56,7 @@ function show() {
   if (body.classList.contains('sheetview')) { root.replaceChildren(body); document.title = 'Print'; scrollTo(0, 0); return; }
   const at = belongs[parts[0]] ?? parts[0] ?? '', items = nav(), a = ([id, name, ic, count]) => h('a.nav', { href: `#/${id}`, 'aria-current': id === at ? 'page' : null }, icon(ic), h('span', name), count ? h('span.count', { 'aria-label': `${count} waiting` }, String(count)) : '');
   const small = items.length > 5, out = btn(ctx.demo ? 'Leave the demo' : 'Sign out', signOut, 'quiet sm', { icon: 'out' });
-  const side = h('nav.side', { 'aria-label': 'Main' }, h('a.brand', { href: '#/' }, logo(), 'donteventry.me'), items.map((x, i) => { const e = a(x); if (small && i > 3) e.classList.add('wide-only'); return e; }), small && h('button.nav.more', { type: 'button', style: 'border:0;background:none', onclick: moreMenu }, icon('more'), h('span', 'More')), h('div.foot', ctx.demo && h('div', { style: 'padding:0 10px 8px' }, seg([['student', 'Student'], ['teacher', 'Teacher']], ctx.role, v => go(`#/demo/${v}`), 'View as')), syncLine(), h('div', out)));
+  const side = h('nav.side', { 'aria-label': 'Main' }, h('a.brand', { href: '#/' }, logo(), 'donteventry.me'), items.map((x, i) => { const e = a(x); if (small && i > 3) e.classList.add('wide-only'); return e; }), small && h('button.nav.more', { type: 'button', style: 'border:0;background:none', onclick: moreMenu }, icon('more'), h('span', 'More')), h('div.foot', ctx.demo && h('div', { style: 'padding:0 10px 8px' }, seg([['student', 'Student'], ['teacher', 'Teacher']], ctx.role, v => go(`#/demo/${v}`), 'View as')), ctx.role === 'student' && h('div', lightSwitch()), syncLine(), h('div', out)));
   const warn = ctx.sync && ['expired', 'error'].includes(ctx.sync.state) && !ctx.quiet ? h('div.banner.bad', { role: 'alert', style: 'max-width:1020px;margin:0 auto 22px' }, h('span', ctx.sync.state === 'expired' ? (ctx.role === 'teacher' ? 'The GitHub key stopped working, so new work is only on each device.' : 'Your work is saved on this device, but not online yet. Tell your tutor.') : `Work is on this device but not on GitHub yet. ${ctx.sync.detail || ''}`), ctx.role === 'teacher' && ctx.sync.state === 'expired' ? btn('Add a new key', () => T.tokenForm(ctx), 'sm') : btn('Try again', () => ctx.sync.now(), 'sm')) : null;
   root.replaceChildren(h('div.app', side, h('div', h('header.top', h('a.brand', { href: '#/' }, logo(), 'donteventry.me'), syncLine()), h('main.main', { id: 'main', tabindex: '-1', style: 'outline:none' }, warn, body))));
   document.title = `${body.querySelector('h1')?.textContent || 'Math'} | donteventry.me`; if (show.last !== location.hash) { scrollTo(0, 0); show.last = location.hash; }
