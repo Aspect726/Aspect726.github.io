@@ -10,8 +10,8 @@ const showLabel = (i, len, W) => { const every = Math.ceil(len / (W < 500 ? 5 : 
 const withTable = (box, cols, rows) => h('div.stack.tight', box, h('details.data', h('summary', 'Show the numbers'), table(cols, rows)));
 
 // Stacked columns: right answers at the bottom, wrong ones on top.
-export function columns(days, { goal, label = d => day(d.d) } = {}) {
-  const W = widthOf(), H = 230, L = 34, B = 26, T = 14, R = goal ? 58 : 0, T2 = ticks(Math.max(goal || 0, ...days.map(d => d.count), 4)), top = T2.at(-1), y = v => T + (H - T - B) * (1 - v / top), step = (W - L - R) / days.length, bw = Math.min(24, Math.max(3, step * .68));
+export function columns(days, { goal, label = d => day(d.d), half = false } = {}) {
+  const W = half ? 420 : widthOf(), H = 230, L = 34, B = 26, T = 14, R = goal ? 58 : 0, T2 = ticks(Math.max(goal || 0, ...days.map(d => d.count), 4)), top = T2.at(-1), y = v => T + (H - T - B) * (1 - v / top), step = (W - L - R) / days.length, bw = Math.min(24, Math.max(3, step * .68));
   const box = h('div.chart'); box.w = W; const svg = s('svg', { viewBox: `0 0 ${W} ${H}`, role: 'img', 'aria-label': 'Questions answered' }); box.append(svg); const tip = tipFor(box);
   for (const v of T2) svg.append(s('line', { class: v ? 'g' : 'ax', x1: L, x2: W - R, y1: y(v), y2: y(v) }), s('text', { x: L - 8, y: y(v) + 4, 'text-anchor': 'end' }, v));
   days.forEach((d, i) => {
