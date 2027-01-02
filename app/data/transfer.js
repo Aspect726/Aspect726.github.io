@@ -2,14 +2,16 @@
 //   marks   {"type":"marks","marks":[{"q":1,"score":2,"said":"…","right":"…","causes":[{"cause":"slip","points":1,"note":"…"}],"image":"data:image/png;base64,…"}]}
 //   scores  {"type":"scores","scores":[{"title":"…","date":"2027-01-05","score":18,"max":20,"kind":"Quiz","note":"…"}]}
 //   report  {"type":"report","week":"2027-02-06","write":[{"id":"summary","title":"…","text":"…"}]}
+//   profile {"type":"profile","date":"2027-01-05","headline":"…","areas":[…],"gaps":[…]}
 //   backup  {"type":"backup","rows":[…],"files":{"name.png":"base64"}}
-import { QUESTIONS, CAUSES } from '../content/test.js';
+import { QUESTIONS, CAUSES, PARTS } from '../content/test.js';
 import { skill } from '../content/skills.js';
 import { fromB64 } from './crypto.js';
 import { putFiles } from './sync.js';
 import { readReport, saveReport } from '../weekly.js';
+import { readProfile } from '../profile.js';
 const isDate = d => /^\d{4}-\d{2}-\d{2}$/.test(d) && !Number.isNaN(Date.parse(d));
-const PREFIX = /^(a|mark|score|week|sheet|key|prize|ledger|pt|ask|note|report|say):|^settings$/;
+const PREFIX = /^(a|mark|score|week|sheet|key|prize|ledger|pt|ask|note|report|say|profile):|^settings$/;
 export function readImport(text) {
   let d; try { d = JSON.parse(text); } catch { throw new Error('This is not a JSON file. Export it again, or ask for a new one.'); }
   const rows = [], files = [];
@@ -36,7 +38,8 @@ export function readImport(text) {
     return { rows, files, say: `Added ${rows.length} score${rows.length > 1 ? 's' : ''}.` };
   }
   if (d.type === 'report') return { ...readReport(d), files, report: true, say: 'Added the writing to the weekly report.' };
-  throw new Error('The site does not know this kind of file. It takes a marks file, a scores file, a report file or a backup.');
+  if (d.type === 'profile') return { rows: [readProfile(d)], files, say: 'Added the profile.' };
+  throw new Error('The site does not know this kind of file. It takes a marks file, a scores file, a report file, a profile or a backup.');
 }
 export async function importText(store, text) {
   const r = readImport(text); if (r.report) { await saveReport(store, r); return r; }
@@ -52,6 +55,9 @@ export async function importText(store, text) {
     await store.put(...r.rows.map(x => ({ ...store.get(x.id), d: r.date })), ...(was ? store.list('mark:').filter(x => !x.d && !now.has(x.id)).map(x => ({ ...x, d: was })) : []));
     await store.set('settings', { testDate: r.date });
   }
+  // A part with every question marked is finished.
+  const parts = r.rows.some(x => x.id.startsWith('mark:')) ? PARTS.filter(p => QUESTIONS.every(q => q.part !== p.n || store.get(`mark:${q.n}`))).map(p => p.n) : [], had = store.get('settings')?.partsDone || [];
+  if (parts.some(n => !had.includes(n))) await store.set('settings', { partsDone: [...new Set([...had, ...parts])].sort() });
   return r;
 }
 export const exportAll = store => JSON.stringify({ type: 'backup', made: new Date().toISOString(), rows: [...store.rows.values()] });

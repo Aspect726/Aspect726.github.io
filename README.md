@@ -40,7 +40,7 @@ The PDFs in `sheets/` are the printed sheets for weeks 1 to 3. They must stay ex
 
 ## Import a graded test
 
-**Tests > Import marks** takes a file like this. `cause` is `teach`, `directions` or `slip`. `image` is optional.
+**Tests > Import marks** takes a file like this. `node tools/report.mjs add <file>` takes it too. `cause` is `teach`, `directions` or `slip`. `image` is optional.
 
 ```json
 {
@@ -84,6 +84,28 @@ Claude can write on a report in two ways:
 ```
 
 `week` is a Saturday. `after` and `hide` use `top`, `numbers`, `days`, `paper`, `test`, `skills`, `mistakes` and `next`. `order` takes a full list of those names and writing ids. `bars` go from 0 to 100, and `table` takes `cols` and `rows`. An `id` that is used again replaces the earlier writing.
+
+## Student profile
+
+**Profile** in the teacher portal shows what is solid, what is missing and what to teach next. The words come from a file like this. The scores, levels and progress on each gap are worked out from the newest marks and answers. Import it under **Tests > Import marks**, or run `node tools/report.mjs add <file>`.
+
+```json
+{
+  "type": "profile",
+  "date": "2027-01-05",
+  "title": "After Part 1 of the practice test",
+  "headline": "The main finding, in two or three sentences.",
+  "placement": { "name": "ALEKS", "date": "2027-01-02", "mastered": 200, "learned": 10, "remaining": 150 },
+  "areas": [{ "name": "Fraction word problems", "questions": [12, 13] }],
+  "strengths": [{ "text": "Orders fractions and decimals", "questions": [11] }],
+  "findings": [{ "title": "A short heading", "text": "What the marks show." }],
+  "sessions": [{ "name": "The next lesson", "questions": [13], "practice": [["A question", "its answer"]] }],
+  "habits": [{ "text": "Leaves fractions unsimplified", "tip": "Check the last line." }],
+  "gaps": [{ "name": "Percent of what is left", "questions": [13], "evidence": "…", "teach": "…", "skills": ["frac-mul"], "level": 2, "practice": [["A question with {1/2}", "its answer"]] }]
+}
+```
+
+Gaps are listed in the order to teach them. A gap closes after 5 of the last 6 online answers on its skills, at its level or harder, are right. A new date keeps the earlier profile too.
 
 ## Run it on your computer
 
