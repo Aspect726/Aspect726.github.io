@@ -31,8 +31,8 @@ function question(ctx, q, mark, teacher, moved) {
     teacher && mark && h('label.check', h('input', { type: 'checkbox', checked: Boolean(mark.checked), onchange: e => set({ checked: e.target.checked }) }), 'I checked this score')));
   return box;
 }
-export function reportView(ctx) {
-  const teacher = ctx.role === 'teacher', wrap = h('div.stack', { style: 'gap:30px' }); let pickN = null, filter = 'all';
+export function reportView(ctx, open) {
+  const teacher = ctx.role === 'teacher', wrap = h('div.stack', { style: 'gap:30px' }); let pickN = open && QUESTIONS[open - 1] ? open : null, filter = 'all';
   function draw(keep) {
     const r = testReport(ctx.store); if (!r.count && !teacher) return wrap.replaceChildren(empty('The report shows up here after your test is graded.'));
     const lost = r.done.filter(q => r.marks.get(q.n).score < q.points), shown = filter === 'lost' ? lost : filter === 'all' ? QUESTIONS : filter === 'check' ? r.done.filter(q => !r.marks.get(q.n).checked) : QUESTIONS.filter(q => q.topic === filter);
@@ -48,5 +48,5 @@ export function reportView(ctx) {
       (r.marks.get(pickN) || teacher) && pickN ? h('div.stack', question(ctx, QUESTIONS[pickN - 1], r.marks.get(pickN), teacher, () => draw(true)), h('div.row.between', btn('Previous', () => move(-1), '', { icon: 'left' }), btn('Next', () => move(1)))) : ''
     ].filter(Boolean)); if (keep) scrollTo(0, y);
   }
-  draw(); return wrap;
+  draw(); if (pickN === open) setTimeout(() => document.getElementById('question')?.scrollIntoView({ block: 'start' }), 60); return wrap;
 }

@@ -10,6 +10,7 @@ import { dailyPractice, skillPractice } from './pages/practice.js';
 import { skillPage } from './pages/lesson.js';
 import { progressPage } from './pages/progress.js';
 import { weekSheet, printPage, customPage } from './pages/sheetview.js';
+import { profilePage } from './pages/profile.js';
 import { reportsPage, reportPage, allReports } from './pages/weekly.js';
 import * as S from './pages/student.js';
 import * as T from './pages/teacher.js';
@@ -26,7 +27,7 @@ const SAY = { idle: 'Starting', syncing: 'Saving…', waiting: 'Saving soon', sa
 const nav = () => {
   const s = settings(ctx.store);
   return ctx.role === 'teacher'
-    ? [['', 'Overview', 'today', T.openAsks(ctx.store).length], ['progress', 'Progress', 'progress'], ['reports', 'Reports', 'work'], ['tests', 'Tests', 'test'], ['course', 'Curriculum', 'book'], ['practice', 'Lessons', 'practice'], ['print', 'Print', 'print'], ['settings', 'Settings', 'settings']]
+    ? [['', 'Overview', 'today', T.openAsks(ctx.store).length], ['profile', 'Profile', 'profile'], ['progress', 'Progress', 'progress'], ['reports', 'Reports', 'work'], ['tests', 'Tests', 'test'], ['course', 'Curriculum', 'book'], ['practice', 'Lessons', 'practice'], ['print', 'Print', 'print'], ['settings', 'Settings', 'settings']]
     : [['', 'Home', 'today'], phase(s) === 'course' ? ['weeks', 'Lessons', 'book'] : ['test', 'Test', 'test'], ['practice', 'Practice', 'practice'], ['progress', 'Progress', 'progress'], ['rewards', 'Rewards', 'rewards'], ...(phase(s) === 'course' ? [['test', 'Test', 'test']] : [])];
 };
 const belongs = { skill: 'practice', daily: '', work: 'progress' };
@@ -37,6 +38,7 @@ function page(p) {
   if (a === 'practice') return S.practicePage(ctx);
   if (a === 'progress') return progressPage(ctx);
   if (a === 'print' && b === 'week' && +c >= 1 && +c <= 12 && +d >= 0 && +d <= 6) return weekSheet(ctx, +c, +d);
+  if (t && a === 'profile') return profilePage(ctx);
   if (t && a === 'reports') return b === 'all' ? allReports(ctx) : /^\d{4}-\d\d-\d\d$/.test(b || '') ? reportPage(ctx, b) : reportsPage(ctx);
   if (t) return a === '' ? T.overviewPage(ctx) : a === 'tests' ? T.testsPage(ctx, b) : a === 'course' ? T.coursePage(ctx, b) : a === 'work' ? T.workPage(ctx, b) : a === 'settings' ? T.settingsPage(ctx) : a === 'print' ? (b === 'sheet' ? customPage(ctx) : printPage(ctx, b)) : lost();
   return a === '' ? S.todayPage(ctx) : a === 'daily' ? dailyPractice(ctx) : a === 'test' ? S.testPage(ctx, b) : a === 'rewards' ? S.rewardsPage(ctx) : a === 'weeks' ? S.weeksPage(ctx) : lost();
