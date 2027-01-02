@@ -67,10 +67,10 @@ The course starts on Saturday, January 2, 2027 and ends before April 1. A week r
 
 ### Add slides and answer keys
 
-Keys for the finished PDFs are saved with his work, not on `main`. `node tools/report.mjs add <file>` takes this, and so does **Settings > Import a file**. `keys` uses the day numbers, and every part is optional except `week`.
+Keys for the finished PDFs are saved with his work, not on `main`. `node tools/report.mjs add <file>` takes this, and so does **Settings > Import a file**. `keys` uses the day numbers, and every part is optional except `week`. `slides` opens from the **Slides** buttons on Saturday and Sunday. `sunday` is the number of the slide where Sunday’s lesson starts.
 
 ```json
-{ "type": "week", "week": "j1", "slides": "https://…", "keys": { "2": ["1. {1/2}", "2. 15 cups"] } }
+{ "type": "week", "week": "j1", "slides": "https://…", "sunday": 30, "keys": { "2": ["1. {1/2}", "2. 15 cups"] } }
 ```
 
 ## Import a graded test

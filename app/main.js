@@ -81,10 +81,10 @@ async function enter(session, fresh = true) {
   let was = ''; sync.watch(async state => {
     for (const f of ctx?.lines || []) f();
     if (state === 'expired' && tried !== ctx.session.token) { tried = ctx.session.token; try { const next = await refreshToken(ctx.session, await readLogins()); if (next.token !== ctx.session.token) { ctx.session = next; remember(next); sync.github.token = next.token; return sync.now(); } } catch { /* stays expired */ } }
-    if (['expired', 'error'].includes(state) !== ['expired', 'error'].includes(was) && ['saved', 'expired', 'error'].includes(state)) { was = state; if (!ctx.quiet && !document.querySelector('dialog,.show')) ctx.redraw(); }
+    if (['expired', 'error'].includes(state) !== ['expired', 'error'].includes(was) && ['saved', 'expired', 'error'].includes(state)) { was = state; if (!ctx.quiet && !document.querySelector('dialog')) ctx.redraw(); }
   });
   // New work from another device redraws the page, but never in the middle of a question or a form.
-  store.watch(from => { if (from === 'elsewhere' && ctx && !ctx.quiet && !document.querySelector('dialog,.show') && !document.activeElement?.matches('input,textarea,select')) ctx.redraw(); });
+  store.watch(from => { if (from === 'elsewhere' && ctx && !ctx.quiet && !document.querySelector('dialog') && !document.activeElement?.matches('input,textarea,select')) ctx.redraw(); });
   show(); await sync.start(); if (fresh) show(); navigator.storage?.persist?.().catch(() => {});
 }
 async function signOut() {

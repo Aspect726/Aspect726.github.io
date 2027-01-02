@@ -41,7 +41,7 @@ export function readImport(text) {
   }
   if (d.type === 'week') {
     const w = byTag(d.week); if (!w) throw new Error(`There is no week called “${d.week}”. New weeks are j1 to j13, and week 3 is w3.`);
-    if (d.slides) { if (!/^https:\/\//.test(d.slides)) throw new Error('The link to the slides should start with https://.'); rows.push({ id: `week:${w.tag}`, slides: String(d.slides) }); }
+    if (d.slides) { if (!/^https:\/\//.test(d.slides)) throw new Error('The link to the slides should start with https://.'); if (d.sunday && !(Number.isInteger(d.sunday) && d.sunday > 1)) throw new Error('“sunday” is the number of the slide where Sunday’s lesson starts.'); rows.push({ id: `week:${w.tag}`, slides: String(d.slides), sunday: d.sunday || null }); }
     for (const [day, items] of Object.entries(d.keys || {})) { if (!/^[0-7]$/.test(day) || !Array.isArray(items) || !items.length) throw new Error('Each key needs a day from 0 to 6 and a list of answers.'); rows.push({ id: `key:${w.tag}d${day}`, items: items.map(String) }); }
     if (!rows.length) throw new Error('This week file has no slides and no keys.');
     return { rows, files, say: `Added ${[d.slides && 'the slides', d.keys && 'the answer keys'].filter(Boolean).join(' and ')} for ${w.title}.` };

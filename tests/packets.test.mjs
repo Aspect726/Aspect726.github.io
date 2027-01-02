@@ -42,7 +42,7 @@ test('the weekly report says how the packets went', async () => {
   const f = facts(s, '2027-01-02', '2027-01-08'); assert.deepEqual(f.packets, { of: 4, onTime: 2, missed: ['Tuesday'], away: ['Wednesday'], owed: ['Tuesday'] }); assert.equal(f.course.label, 'Week 1'); assert.ok(!f.empty);
 });
 test('slides and keys for a week can be added, and old notes stay with the old weeks', async () => {
-  const s = await make(); await s.put({ id: 'week:1', note: 'old', slides: 'https://old' }); await importText(s, JSON.stringify({ type: 'week', week: 'j1', slides: 'https://new', keys: { 2: ['1. {1/2}', '2. 5'] } }));
-  assert.equal(weekRow(s, byTag('j1')).slides, 'https://new'); assert.equal(weekRow(s, byTag('j1')).note, undefined); assert.equal(weekRow(s, byTag('w1')).note, 'old'); assert.equal(s.get('key:j1d2').items.length, 2);
-  for (const bad of [{ week: 'x1', slides: 'https://a' }, { week: 'j1' }, { week: 'j1', slides: 'javascript:1' }, { week: 'j1', keys: { 9: ['a'] } }]) await assert.rejects(importText(s, JSON.stringify({ type: 'week', ...bad })));
+  const s = await make(); await s.put({ id: 'week:1', note: 'old', slides: 'https://old' }); await importText(s, JSON.stringify({ type: 'week', week: 'j1', slides: 'https://new', sunday: 30, keys: { 2: ['1. {1/2}', '2. 5'] } }));
+  assert.equal(weekRow(s, byTag('j1')).slides, 'https://new'); assert.equal(weekRow(s, byTag('j1')).sunday, 30); assert.equal(weekRow(s, byTag('j1')).note, undefined); assert.equal(weekRow(s, byTag('w1')).note, 'old'); assert.equal(s.get('key:j1d2').items.length, 2);
+  for (const bad of [{ week: 'x1', slides: 'https://a' }, { week: 'j1' }, { week: 'j1', slides: 'javascript:1' }, { week: 'j1', slides: 'https://a', sunday: 'x' }, { week: 'j1', keys: { 9: ['a'] } }]) await assert.rejects(importText(s, JSON.stringify({ type: 'week', ...bad })));
 });

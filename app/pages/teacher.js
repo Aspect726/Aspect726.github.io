@@ -8,7 +8,7 @@ import { facts, saturday, writing } from '../weekly.js';
 import { weekName } from './weekly.js';
 import { packets, owed, setMiss, setAway, clearPacket, note as momNote, notesToSend, undecided, isPacket, SAY } from '../packets.js';
 import { pdfOf, sheetOf } from './sheetview.js';
-import { stateTag, present } from './lesson.js';
+import { stateTag } from './lesson.js';
 import { reportView } from './report.js';
 import { answerRow } from './progress.js';
 import { importText, exportAll } from '../data/transfer.js';
@@ -81,11 +81,11 @@ export function weekPage(ctx, tag) {
   const { store } = ctx, s = settings(store), home = !tag, w = tag ? byTag(tag) : homeWeek(s); if (!w) return h('div.page', head('There is no such week', '', null, ['This week', '#/']));
   tag = w.tag; const d = dateOf(), dates = w.earlier ? null : plan(s)[w.n], row = weekRow(store, w), key = `week:${tag}`, all = packets(store), mine = all.filter(p => p.tag === tag), stats = allStats(store), todo = home ? todoList(ctx, all) : [], owes = owed(all);
   const note = h('textarea', { placeholder: 'What went well, what to come back to', onchange: e => { store.set(key, { note: e.target.value }); toast('Saved.'); } }); note.value = row.note || '';
-  const slides = input({ type: 'url', value: row.slides || '', placeholder: 'https://claude.ai/…', onchange: e => { const v = e.target.value.trim(); if (v && !/^https:\/\//.test(v)) { toast('Paste the whole link, starting with https://.'); return; } store.set(key, { slides: v }); toast('Saved.'); ctx.redraw(); } });
+  const slides = input({ type: 'url', value: row.slides || '', placeholder: 'https://claude.ai/…', onchange: e => { const v = e.target.value.trim(); if (v && !/^https:\/\//.test(v)) { toast('Paste the whole link, starting with https://.'); return; } store.set(key, { slides: v, sunday: null }); toast('Saved.'); ctx.redraw(); } });
   const line = (date, title, text, state, buttons, on) => h('li', { class: on ? 'on' : '' }, h('div.when', h('b', title), h('span', on ? 'Today' : date ? day(date) : '')), h('div.what', h('b', text[0]), h('span.soft', text[1])), h('div.state', state), h('div.acts', buttons));
-  const dayRow = i => { const sc = store.get(`score:${tag}d${i}`), p = mine.find(x => x.d === i), t = dayTopic(w, i), test = i === w.test || (w.earlier && i === 6), teach = i < 2 && !test && t.skills.length && !w.exam, due = dates && addDays(dates.first, i), name = test ? 'Test' : i < 2 ? w.exam ? 'Practice test' : 'Lesson' : 'Packet';
+  const dayRow = i => { const sc = store.get(`score:${tag}d${i}`), p = mine.find(x => x.d === i), t = dayTopic(w, i), test = i === w.test || (w.earlier && i === 6), deck = i < 2 && !test && row.slides && row.slides + (i && row.sunday ? `#slide-${row.sunday}` : ''), due = dates && addDays(dates.first, i), name = test ? 'Test' : i < 2 ? w.exam ? 'Practice test' : 'Lesson' : 'Packet';
     const mark = p && p.state !== 'later' ? h('button', { type: 'button', class: `tag ${p.miss ? 'gold' : { checked: 'good', done: 'blue', owed: 'gold', today: 'blue' }[p.state] || ''}`, title: 'Change this', 'aria-label': `${p.miss ? 'Missed' : SAY[p.state]}. Change this`, onclick: () => packetForm(ctx, p) }, p.miss ? (p.finished ? 'Late' : 'Missed') : SAY[p.state]) : '';
-    return line(due, DAYS[i], [t.title, name], [mark, sc && h('b.num', sc.missing ? 'Not done' : `${points(sc.score)} of ${points(sc.max)}`)], [(!due || due <= d) && btn(sc ? 'Edit score' : 'Add score', () => sheetScore(ctx, w, i), 'quiet sm'), teach && btn('Teach', () => present(t.skills, t.title), 'sm', { icon: 'show' }), link(test ? 'Open test' : i < 2 ? 'Open sheet' : 'Open packet', `#/print/week/${tag}/${i}`, due === d ? 'go sm' : 'sm')], due === d); };
+    return line(due, DAYS[i], [t.title, name], [mark, sc && h('b.num', sc.missing ? 'Not done' : `${points(sc.score)} of ${points(sc.max)}`)], [(!due || due <= d) && btn(sc ? 'Edit score' : 'Add score', () => sheetScore(ctx, w, i), 'quiet sm'), deck && link('Slides', deck, 'sm', { target: '_blank', rel: 'noopener', icon: 'show' }), link(test ? 'Open test' : i < 2 ? 'Open sheet' : 'Open packet', `#/print/week/${tag}/${i}`, due === d ? 'go sm' : 'sm')], due === d); };
   const rows = DAYS.map((_, i) => dayRow(i));
   if (w.files) rows.unshift(line(dates && addDays(dates.first, -1), 'Friday', ['Start packet', 'Warm-up before week 1'], '', [link('Open packet', '/packets/start-packet.pdf', dates && addDays(dates.first, -1) === d ? 'go sm' : 'sm', { target: '_blank', rel: 'noopener' })], dates && addDays(dates.first, -1) === d));
   if (tag === 'w3') rows.push(line(null, 'Extra', ['Fix-up page', 'Two questions a day on weeks 1 and 2'], '', [link('Open page', `#/print/week/${tag}/7`, 'sm')]));
@@ -93,7 +93,7 @@ export function weekPage(ctx, tag) {
   const prev = WEEKS[w.n - 2], next = WEEKS[w.n], soon = dates && dates.first > d ? daysBetween(d, dates.first) : 0;
   return h('div.page.weekpage', h('div.row.between', todo.length ? btn(`${n(todo.length, 'thing')} ${todo.length === 1 ? 'needs' : 'need'} you`, () => document.getElementById('todo').scrollIntoView({ behavior: 'smooth' }), 'gold sm') : h('b', 'Choose a week'), h('a', { href: '#/course/all' }, 'See all weeks with names')), weekPicker(ctx, tag, all),
     h('section.week', h('header', h('div', h('p.soft', w.earlier ? 'From November' : `${day(dates.first)} to ${day(dates.last)}${dates.first <= d && dates.last >= d ? ', this week' : soon ? `, starts ${soon === 1 ? 'tomorrow' : `in ${soon} days`}` : ''}`), h('h1', `${weekLabel(w)}: ${w.title}`)),
-        h('div.row', row.slides && link('Slides', row.slides, '', { target: '_blank', rel: 'noopener', icon: 'show' }), !w.printed && !w.files && link('Print the week', `#/print/week/${tag}/all`, '', { icon: 'print' }))),
+        h('div.row', !w.printed && !w.files && link('Print the week', `#/print/week/${tag}/all`, '', { icon: 'print' }))),
       h('ol.days', rows),
       home && h('p.soft.weekfoot', `Online today: ${today} of ${s.goal} questions. Prize points: ${points(pointsFor(store).balance)}.${owes.length ? ` Packets owed: ${owes.map(p => p.week === w.n ? p.name : `${p.name} of week ${p.week}`).join(', ')}.` : ''}`)),
     todo.length ? h('section.todo', { id: 'todo' }, h('h2', `Needs you (${todo.length})`), h('ul.list', todo.slice(0, show).map(t => h('li', t))), todo.length > show ? h('details', h('summary', `Show ${todo.length - show} more`), h('ul.list', todo.slice(show).map(t => h('li', t)))) : '') : null,
