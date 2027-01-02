@@ -57,6 +57,10 @@ The course starts on Saturday, January 2, 2027 and ends before April 1. A week r
 
 **Curriculum > Ready for April** shows every unit, and how well he knows each skill now.
 
+### Fresh start
+
+**Settings > Fresh start** sets stars, points, practice and progress back to zero from a date (`fresh` in the `settings` row). Nothing is deleted. Earlier scores stay in the Profile, earlier weeks stay in Reports, and the practice test still chooses the Fix-up skills. The same panel undoes it.
+
 ### Add slides and answer keys
 
 Keys for the finished PDFs are saved with his work, not on `main`. `node tools/report.mjs add <file>` takes this, and so does **Settings > Import a file**. `keys` uses the day numbers, and every part is optional except `week`.

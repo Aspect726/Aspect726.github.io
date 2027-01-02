@@ -3,7 +3,7 @@ import { h, m, icon, head, panel, link, btn, bar, empty, day, fullDay, longDay, 
 import { SKILLS, TOPICS, skillName, skill } from '../content/skills.js';
 import { PARTS, partPoints, TOTAL } from '../content/test.js';
 import { WEEKS, EARLIER, DAYS, byTag, week as courseWeek, weekLabel, dayTopic, READY_BY, addDays, daysBetween } from '../content/course.js';
-import { weekRow, settings, phase, weekNow, answersOn, answers, dateOf, fixList, allStats, pointsFor, streak, testReport, plan, daily, pct, accuracy, scores } from '../learn.js';
+import { weekRow, settings, phase, weekNow, answersOn, answers, dateOf, fixList, allStats, pointsFor, streak, testReport, plan, daily, pct, accuracy, scores, allAnswers } from '../learn.js';
 import { facts, saturday, writing } from '../weekly.js';
 import { weekName } from './weekly.js';
 import { packets, owed, setMiss, setAway, clearPacket, note as momNote, notesToSend, undecided, isPacket, SAY } from '../packets.js';
@@ -17,7 +17,7 @@ import { importText, exportAll } from '../data/transfer.js';
 import { changeLogin, changeToken, checkToken, remember } from '../data/session.js';
 import { passwordProblem, suggestPassword } from '../data/crypto.js';
 import { TOKEN_URL, tokenSteps } from './gate.js';
-import { buddySvg } from '../worlds.js';
+import { buddySvg, setLook } from '../worlds.js';
 
 const save = (ctx, patch) => ctx.store.set('settings', { ...settings(ctx.store), ...patch });
 export const openAsks = store => store.list('ask:').filter(a => a.state === 'open');
@@ -32,7 +32,7 @@ export function overviewPage(ctx) {
     ...notesToSend(store, all).map(x => h('div.item.wrap', icon('work'), h('span.grow', h('b', `${all.filter(p => p.week === x.n && p.miss).length} missed packets in week ${x.n}`), h('span.soft', 'Time for a note to Mom. It is written and ready to copy.')), btn('See the note', () => noteForm(ctx, all, x), 'go sm'))),
     ...all.filter(p => p.state === 'done').map(p => h('div.item.wrap', icon('check'), h('span.grow', h('b', `Check ${p.name}’s packet`), h('span.soft', `${p.title}. Finished ${day(p.finished)}.`)), btn('Add the score', () => sheetScore(ctx, byTag(p.tag), p.d), 'go sm'))),
     r.unchecked && h('a.item', { href: '#/tests' }, icon('test'), h('span.grow', h('b', `Check ${n(r.unchecked, 'test score')}`), h('span.soft', 'Look over the graded questions before you share the report.')), icon('right')),
-    !answers(store).length && h('a.item', { href: '#/settings' }, icon('up'), h('span.grow', h('b', 'Bring in earlier work'), h('span.soft', 'Import your file with old answers, scores and the test report.')), icon('right')),
+    !allAnswers(store).length && h('a.item', { href: '#/settings' }, icon('up'), h('span.grow', h('b', 'Bring in earlier work'), h('span.soft', 'Import your file with old answers, scores and the test report.')), icon('right')),
     !recent.empty && h('a.item', { href: `#/reports/${recent.first}` }, icon('work'), h('span.grow', h('b', `Report for ${weekName(recent.first)}`), h('span.soft', writing(store, recent.first).length ? 'Ready to print or save.' : 'Ready to print. Nobody has written on it yet.')), icon('right')),
     !course && h('a.item', { href: '#/course' }, icon('book'), h('span.grow', h('b', `Lessons start ${day(s.begin)}`), h('span.soft', 'Until then the student sees the practice test and daily practice.')), icon('right'))
   ].filter(Boolean);
@@ -133,6 +133,9 @@ export function settingsPage(ctx) {
     panel('Prizes', prizes.length ? h('ul.list', prizes.map(p => h('li', h('div.item', h('span.grow', h('b', p.name), h('span.soft', n(p.cost, 'point'))), p.active === false && h('span.tag', 'Hidden'), btn('Edit', () => prizeForm(ctx, p), 'quiet sm'))))) : h('p.soft', 'No prizes yet.'), h('div.row', { style: 'margin-top:14px' }, btn('Add a prize', () => prizeForm(ctx)), btn('Give or take points', () => pointForm(ctx), 'quiet'))),
     ctx.session ? panel('Logins', h('p.soft', 'Changing a password signs nobody out on devices that are already signed in. A new password works about two minutes after you save it.'), h('div.row', { style: 'margin-top:14px' }, btn('Change the student login', () => loginForm(ctx, 'student')), btn('Change your login', () => loginForm(ctx, 'teacher')))) : null,
     ctx.session ? panel('GitHub key', h('p.soft', 'The site saves work with this key. If it expires, saving stops until you add a new one.'), h('div.row', { style: 'margin-top:14px' }, btn('Replace the key', () => tokenForm(ctx)))) : null,
+    panel('Fresh start', h('p.soft', s.fresh ? `Stars, points, practice and progress count from ${fullDay(s.fresh)}. Earlier scores are in the Profile, and earlier weeks are in Reports.` : 'Stars, points, practice and progress begin again at zero. Nothing is deleted: earlier scores stay in the Profile.'), h('div.row', { style: 'margin-top:14px' },
+      s.fresh ? btn('Bring the earlier work back', async () => { if (await confirm('Bring the earlier work back?', 'Stars, points and progress will count everything again.', 'Bring it back')) { save(ctx, { fresh: '' }); ctx.redraw(); } })
+        : btn('Start fresh today', async () => { if (await confirm('Start fresh today?', 'Stars, points, practice and progress go back to zero. You can undo this here.', 'Start fresh')) { save(ctx, { fresh: dateOf() }); setLook(store, { world: 'meadow' }); ctx.redraw(); } }))),
     panel('Import and backup', h('p.soft', 'Import takes a marks file, a list of scores, or a backup. It adds to what is here and never deletes anything.'), h('div.row', { style: 'margin-top:14px' }, btn('Import a file', () => importFile(ctx), '', { icon: 'up' }), btn('Download a backup', () => download(`math-backup-${dateOf()}.json`, exportAll(store)), '', { icon: 'down' }))),
     panel('This device', h('div.row', field('Colors', select([['light', 'Light'], ['dark', 'Dark'], ['auto', 'Match the device']], localStorage.getItem('theme') || 'light', v => { localStorage.setItem('theme', v); ctx.theme(); }))), h('div.row', { style: 'margin-top:14px' }, btn('Sign out', ctx.signOut, 'bad', { icon: 'out' }))));
 }
