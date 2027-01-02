@@ -1,6 +1,6 @@
 # donteventry.me
 
-A math site for one student and one teacher: lessons, practice, printed sheets, a test report and progress graphs. It covers Grade 6 math and the start of Grade 7.
+A math site for one student and one teacher: a 13-week curriculum, lessons, practice, printed packets, a test report and progress graphs. It covers Grade 6 math and the start of Grade 7.
 
 It is plain HTML, CSS and JavaScript. There is no server and no build step. GitHub Pages publishes the `main` branch.
 
@@ -33,10 +33,37 @@ When the key expires, sign in as the teacher and go to **Settings > GitHub key >
 | Weeks and their order | `app/content/course.js` |
 | Lessons | `app/content/lessons.js` |
 | Practice questions | `app/math/q-*.js` |
-| Printed sheets for weeks 4 to 12 | `app/content/sheets.js` |
+| Packets and tests that the site builds | `app/content/sheets.js` |
+| Packet rules: due, owed, missed, the note to Mom | `app/packets.js` |
 | The practice test map | `app/content/test.js` |
 
-The PDFs in `sheets/` are the printed sheets for weeks 1 to 3. They must stay exactly as they are, and a test checks that.
+## The 13 weeks
+
+The course starts on Saturday, January 2, 2027 and ends before April 1. A week runs from Saturday to Friday. Saturday and Sunday are lessons, Monday to Thursday are packets, and Friday is a test.
+
+- Each week has a short name in the saved data: `j1`, `j2`, `w3`, `j4` … `j13`. Day 0 is Saturday and day 6 is Friday, so `j1d2` is Monday of week 1.
+- Week 1 uses the finished PDFs in `packets/`. Week 3 uses its printed sheets in `sheets/`. The site builds every other packet, and the same week and version always give the same questions.
+- `w1` and `w2` are the two weeks from November. They stay under **From November** with their old scores.
+- The PDFs in `sheets/` are already printed. They must stay exactly as they are, and a test checks that.
+- To take a week off, open the week in **Curriculum** and press **Start one week later**.
+
+### Packets
+
+1. A packet is due by the end of its day. The student presses **I finished it** after four checks.
+2. The next day, the teacher's Overview asks about a packet that is not finished: **He missed it**, **Done on time** or **Sick or away**. Nothing costs points until the teacher answers.
+3. A miss takes away 1 point. The packet stays owed and comes first the next day. Finishing late does not give the point back.
+4. After two misses in one week, the Overview has a short note to Mom to copy. The site never sends it. **Settings > Packets** changes both numbers.
+5. When the teacher adds a score, the question numbers he missed choose the skills for the next Fix-up parts.
+
+**Curriculum > Ready for April** shows every unit, and how well he knows each skill now.
+
+### Add slides and answer keys
+
+Keys for the finished PDFs are saved with his work, not on `main`. `node tools/report.mjs add <file>` takes this, and so does **Settings > Import a file**. `keys` uses the day numbers, and every part is optional except `week`.
+
+```json
+{ "type": "week", "week": "j1", "slides": "https://…", "keys": { "2": ["1. {1/2}", "2. 15 cups"] } }
+```
 
 ## Import a graded test
 

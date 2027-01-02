@@ -9,7 +9,9 @@ import { gate, setup } from './pages/gate.js';
 import { dailyPractice, skillPractice } from './pages/practice.js';
 import { skillPage } from './pages/lesson.js';
 import { progressPage } from './pages/progress.js';
-import { weekSheet, printPage, customPage } from './pages/sheetview.js';
+import { weekSheet, weekPrint, printPage, customPage } from './pages/sheetview.js';
+import { byTag } from './content/course.js';
+import { readyPage } from './pages/ready.js';
 import { profilePage } from './pages/profile.js';
 import { reportsPage, reportPage, allReports } from './pages/weekly.js';
 import * as S from './pages/student.js';
@@ -37,7 +39,8 @@ function page(p) {
   if (a === 'practice' && skill(b) && !t) return skillPractice(ctx, b, c);
   if (a === 'practice') return S.practicePage(ctx);
   if (a === 'progress') return progressPage(ctx);
-  if (a === 'print' && b === 'week' && +c >= 1 && +c <= 12 && +d >= 0 && +d <= 6) return weekSheet(ctx, +c, +d);
+  if (a === 'print' && b === 'week' && byTag(c)) { if (t && d === 'all' && !byTag(c).printed && !byTag(c).files) return weekPrint(ctx, c); if (/^[0-6]$/.test(d) || (d === '7' && c === 'w3')) return weekSheet(ctx, c, +d); }
+  if ((a === 'course' && t || a === 'weeks' && !t) && b === 'ready') return readyPage(ctx);
   if (t && a === 'profile') return profilePage(ctx);
   if (t && a === 'reports') return b === 'all' ? allReports(ctx) : /^\d{4}-\d\d-\d\d$/.test(b || '') ? reportPage(ctx, b) : reportsPage(ctx);
   if (t) return a === '' ? T.overviewPage(ctx) : a === 'tests' ? T.testsPage(ctx, b) : a === 'course' ? T.coursePage(ctx, b) : a === 'work' ? T.workPage(ctx, b) : a === 'settings' ? T.settingsPage(ctx) : a === 'print' ? (b === 'sheet' ? customPage(ctx) : printPage(ctx, b)) : lost();

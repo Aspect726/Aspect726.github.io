@@ -3,11 +3,11 @@ export const TOPICS = [
   { id: 'number', name: 'Numbers and powers', skills: [
     ['factors', 'Factors, multiples and primes'], ['exponents', 'Exponents'], ['order', 'Order of operations']] },
   { id: 'decimals', name: 'Decimals', skills: [
-    ['dec-add-sub', 'Add and subtract decimals'], ['dec-mul', 'Multiply decimals'], ['dec-div', 'Divide by a decimal'], ['long-div', 'Long division']] },
+    ['dec-add-sub', 'Add and subtract decimals'], ['dec-mul', 'Multiply decimals'], ['dec-div', 'Divide by a decimal'], ['long-div', 'Long division'], ['money-steps', 'Long money problems']] },
   { id: 'fractions', name: 'Fractions', skills: [
-    ['frac-add-sub', 'Add and subtract fractions'], ['frac-mul', 'Multiply fractions'], ['frac-div', 'Divide fractions'], ['frac-compare', 'Compare fractions and decimals'], ['frac-whole', 'Find the whole from a part']] },
+    ['frac-add-sub', 'Add and subtract fractions'], ['frac-mul', 'Multiply fractions'], ['frac-div', 'Divide fractions'], ['frac-compare', 'Compare fractions and decimals'], ['frac-whole', 'Find the whole from a part'], ['frac-left', 'Fractions of what is left']] },
   { id: 'ratios', name: 'Ratios and rates', skills: [
-    ['ratios', 'Ratios'], ['rates', 'Unit rates'], ['units', 'Convert units']] },
+    ['ratios', 'Ratios'], ['rates', 'Unit rates'], ['units', 'Convert units'], ['ratio-puzzles', 'Ratio puzzles']] },
   { id: 'percents', name: 'Percents', skills: [
     ['fdp', 'Fractions, decimals and percents'], ['percent', 'Percent of a number'], ['percent-change', 'Discount, tax and markup']] },
   { id: 'expressions', name: 'Expressions', skills: [
@@ -19,7 +19,7 @@ export const TOPICS = [
   { id: 'plane', name: 'Coordinate plane', skills: [
     ['plane', 'Points in four quadrants'], ['reflect', 'Reflections'], ['plane-distance', 'Distance on the plane']] },
   { id: 'relations', name: 'Rules and graphs', skills: [
-    ['rules', 'Rules and tables'], ['graphs', 'Graphs of rules'], ['proportional', 'Proportional relationships']] },
+    ['rules', 'Rules and tables'], ['graphs', 'Graphs of rules'], ['proportional', 'Proportional relationships'], ['rules-match', 'When two rules match']] },
   { id: 'area', name: 'Area and volume', skills: [
     ['parallelograms', 'Area of parallelograms'], ['triangles', 'Area of triangles'], ['composite', 'Area of other shapes'], ['surface', 'Surface area'], ['volume', 'Volume']] },
   { id: 'scale', name: 'Scale', skills: [

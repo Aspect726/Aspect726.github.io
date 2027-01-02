@@ -172,6 +172,9 @@ export default {
     3: [r => {
       const c = r.int(4, 9), f = r.int(6, 20), n = r.int(5, 12), m = c * n + f;
       return Qn(`A skating rink costs $${f} for a party plus $${c} for each guest. The budget is at most $${m}. Solve for the number of guests, *g*. Write an inequality.`, ineq('g', '≤', n), [`${c}*g* + ${f} ≤ ${m}`, `Take away the ${f} first, then divide.`], [`${c}*g* ≤ ${m - f}`, `*g* ≤ ${n}`], [[['<', n], `With ${n} guests the cost is exactly $${m}, and that is allowed.`], [['≥', n], 'More guests would cost more than the budget.']]);
+    }, r => {
+      const c = r.int(6, 14), have = r.int(20, 90), n = r.int(5, 12), goal = have + c * n - r.int(0, c - 1), [who] = r.names(1);
+      return Qn(`${who} has $${have} and earns $${c} for each lawn. ${who} needs at least $${goal} for a bike. What is the smallest number of lawns that is enough? Write an inequality for the number of lawns *n* that says this.`, [num(n, { label: 'Lawns' }), ineq('n', '≥', n, { label: 'Inequality' })], [`${have} + ${c}*n* must be ${goal} or more.`, `How much money is still needed?`, '“At least” means that number or more.'], [`Still needed: ${goal} − ${have} = $${goal - have}`, `${goal - have} ÷ ${c} ${(goal - have) % c ? `is more than ${n - 1}, so ${who} needs ${n} lawns` : `= ${n} lawns`}`, `*n* ≥ ${n}`], [[n - 1, `${n - 1} lawns is not enough. Round up.`], [['≤', n], 'More lawns are fine too. Which way should the symbol point?', 1]]);
     }]
   },
   'two-step': {
@@ -319,6 +322,9 @@ export default {
     2: [r => {
       const s = r.pick([-1, 1]), a = r.int(1, 4), b = r.int(6, 12), c = r.int(-6, 6);
       return Qn(`How far apart are (${N(s * a)}, ${N(c)}) and (${N(s * b)}, ${N(c)})?`, num(b - a, { unit: 'units' }), ['Are they on the same side of 0 or on opposite sides?', 'On the same side, subtract the distances to 0.'], [`Both are on the same side of 0. Their distances are ${b} and ${a}.`, `${b} − ${a} = ${b - a}`], [[a + b, 'Both points are on the same side of the axis, so subtract.']]);
+    }, r => {
+      const x = -r.int(1, 7), y = -r.int(1, 7), x2 = r.int(1, 8), y2 = r.int(1, 8);
+      return Qn(`Start at (${N(x)}, ${N(y)}). Walk straight right to (${x2}, ${N(y)}). Then walk straight up to (${x2}, ${y2}). How many units do you walk in all?`, num(x2 - x + y2 - y, { unit: 'units' }), ['Find each part of the walk.', 'Each part crosses an axis, so add the distances to 0.'], [`Right: ${-x} + ${x2} = ${x2 - x}`, `Up: ${-y} + ${y2} = ${y2 - y}`, `${x2 - x} + ${y2 - y} = ${x2 - x + y2 - y} units`], [[Math.abs(x + x2) + Math.abs(y + y2), 'The points are on opposite sides of an axis, so add the two distances.'], [x2 - x, 'That is only the walk to the right.']]);
     }],
     3: [r => {
       const x1 = -r.int(2, 6), x2 = r.int(1, 6), y1 = r.int(1, 6), y2 = -r.int(1, 5), w = x2 - x1, h = y1 - y2;

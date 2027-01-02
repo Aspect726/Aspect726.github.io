@@ -9,6 +9,9 @@ export default {
     1: [r => {
       const b = r.int(5, 14), h = r.int(3, 9), s = h + r.int(1, 3);
       return Qn('Find the area of this parallelogram.', num(b * h, { unit: 'cm²' }), ['The height meets the base at a right angle. It is the dashed line.', 'Area = base × height'], [`${b} × ${h} = ${b * h} cm^2`], [[b * s, 'You used the slanted side. The height is the dashed line.'], [2 * (b + s), 'That is the perimeter. Area counts the squares inside.'], [q(b * h, 2), 'That is the rule for a triangle. A parallelogram is the whole thing.']], fig.parallelogram(b, h, s, 'cm'));
+    }, r => {
+      const b = r.int(4, 12), h = r.int(4, 11), x = r.until(() => r.int(5, 14), v => v !== b && v !== h && v > h);
+      return Qn(`A parallelogram has a base of ${b} in. Its slanted side is ${x} in. The height that meets the base at a right angle is ${h} in. What is its area?`, num(b * h, { unit: 'in²' }), ['Three numbers are given. Which two do you need?', 'The height meets the base at a right angle.'], [`${b} × ${h} = ${b * h} in^2`, `The ${x} in side is slanted, so it is not used.`], [[b * x, 'You used the slanted side. Use the height.'], [b * h * x, 'You multiplied all three numbers. Area uses only the base and its height.'], [q(b * h, 2), 'That is half. A triangle is half, but a parallelogram is not.']]);
     }],
     2: [r => {
       const b = r.int(5, 14), h = q(r.int(5, 15), 2), A = h.mul(b);
@@ -20,6 +23,12 @@ export default {
     3: [r => {
       const L = r.pick([18, 22, 24, 30]), W = r.pick([12, 15, 16]), p = r.int(2, 4), k = r.pick([20, 25, 40]), c = q(r.pick([850, 1250, 975, 1100]), 100), grass = (L - p) * W, bags = Math.ceil(grass / k);
       return Qn(`A lawn is ${L} m long and ${W} m wide. A path shaped like a parallelogram crosses it from one long side to the other. Along each long side the path is ${p} m wide. Everything except the path gets grass seed. One bag covers ${k} m^2 and costs ${$(c)}. How much does the seed cost?`, num(c.mul(bags), { pre: '$' }), [`The path is a parallelogram with base ${p} m and height ${W} m.`, 'You cannot buy part of a bag.'], [`Lawn: ${L} × ${W} = ${L * W} m^2. Path: ${p} × ${W} = ${p * W} m^2`, `Grass: ${L * W} − ${p * W} = ${grass} m^2`, `${grass} ÷ ${k} ${grass % k ? `is more than ${bags - 1}, so ${bags} bags` : `= ${bags} bags`}`, `${bags} × ${$(c)} = ${$(c.mul(bags))}`], [[c.mul(grass).div(k), 'You need whole bags. Round up.'], [c.mul(Math.ceil(L * W / k)), 'Take the path away from the lawn first.']]);
+    }, r => {
+      const [a, b, h] = r.pick([[12, 8, 6], [15, 9, 6], [10, 8, 4], [14, 7, 5], [16, 10, 5], [18, 12, 8], [20, 8, 6], [9, 6, 4]]), H = q(a * h, b);
+      return Qn(`A parallelogram has sides of ${a} cm and ${b} cm. The height that meets the ${a} cm side is ${h} cm. How long is the height that meets the ${b} cm side?`, num(H, { unit: 'cm' }), ['The area is the same no matter which side you call the base.', `Find the area with the ${a} cm side first.`], [`Area: ${a} × ${h} = ${a * h} cm^2`, `${b} × ? = ${a * h}, so the other height is ${a * h} ÷ ${b} = ${N(H)} cm`], [[h, 'Each side has its own height. A shorter base needs a longer height.'], [q(b * h, a), 'You divided the wrong way. The area must stay the same.'], [a * h, 'That is the area. Now find the height for the other side.']]);
+    }, r => {
+      const b = r.pick([4, 5, 6, 8]), h = r.pick([3, 5, 7.5, 2.5].filter(v => v < b)), n = r.int(6, 14) * 4, pack = r.pick([1, 2]), A = q(String(h)).mul(b), T = A.mul(n);
+      return Qn(`A border is made of ${n} tiles. Each tile is a parallelogram with a base of ${b} inches and a height of ${N(q(String(h)))} inches. One jar of paint covers ${pack * 100} square inches. How many jars are needed to paint every tile?`, num(Math.ceil(T.div(pack * 100).v - 1e-9), { unit: 'jars' }), ['Find the area of one tile. Then find the area of all of them.', 'You cannot buy part of a jar.'], [`One tile: ${b} × ${N(q(String(h)))} = ${N(A)} square inches`, `All the tiles: ${n} × ${N(A)} = ${N(T)} square inches`, `${N(T)} ÷ ${pack * 100} = ${N(T.div(pack * 100))}, so ${Math.ceil(T.div(pack * 100).v - 1e-9)} jars`], [[Math.ceil(T.div(2).div(pack * 100).v - 1e-9), 'You took half. Only a triangle is half.'], [T, 'That is the area. How many jars cover it?']]);
     }]
   },
   triangles: {
@@ -49,14 +58,23 @@ export default {
     1: [r => {
       const W = r.int(8, 16), H = r.int(6, 12), w = r.int(2, W - 4), h = r.int(2, H - 3);
       return Qn('Find the area of this shape.', num(W * H - w * h, { unit: 'm²' }), ['Imagine the whole rectangle. Then take away the missing corner.', 'Or cut the shape into two rectangles.'], [`Whole rectangle: ${W} × ${H} = ${W * H}`, `Missing corner: ${w} × ${h} = ${w * h}`, `${W * H} − ${w * h} = ${W * H - w * h} m^2`], [[W * H, 'That includes the missing corner.'], [W * H + w * h, 'Take the corner away. Do not add it.']], fig.lshape(W, H, w, h, 'm'));
+    }, r => {
+      const b = r.int(3, 7) * 2, h = r.int(4, 10), t = r.int(3, 8);
+      return Qn(`A house shape is a rectangle with a triangle on top. The rectangle is ${b} ft wide and ${h} ft high. The triangle has the same width and a height of ${t} ft. What is the area of the whole shape?`, num(b * h + b * t / 2, { unit: 'ft²' }), ['Draw it. Find the area of each part.', 'The triangle is half of its base × height.'], [`Rectangle: ${b} × ${h} = ${b * h}`, `Triangle: {1/2} × ${b} × ${t} = ${b * t / 2}`, `${b * h} + ${b * t / 2} = ${b * h + b * t / 2} ft^2`], [[b * h + b * t, 'Take half for the triangle.'], [b * h, 'Add the triangle on top.']]);
     }],
     2: [r => {
       const t = r.int(3, 9), o = r.int(1, 4), b = t + 2 * o, h = r.int(2, 5) * 2;
       return Qn('Find the area of this trapezoid by cutting it into a rectangle and two triangles.', num((t + b) * h / 2, { unit: 'cm²' }), [`Cut straight down from both ends of the top. The middle is a ${t} by ${h} rectangle.`, `Each triangle has a base of (${b} − ${t}) ÷ 2 = ${o} cm.`], [`Rectangle: ${t} × ${h} = ${t * h}`, `Two triangles: 2 × {1/2} × ${o} × ${h} = ${o * h}`, `${t * h} + ${o * h} = ${t * h + o * h} cm^2`], [[b * h, 'That is a whole rectangle, which is too big.'], [t * h, 'Add the two triangles at the ends.']], fig.trapezoid(t, b, h, 'cm'));
+    }, r => {
+      const s = r.int(4, 9) * 2, a = r.int(1, s / 2 - 1), A = s * s - 4 * a * a / 2;
+      return Qn(`A square piece of paper has sides of ${s} cm. A right triangle is cut off each of the four corners. Its two shorter sides are both ${a} cm. What is the area of the paper that is left?`, num(A, { unit: 'cm²' }), ['Draw the square and cut off the corners.', 'Each triangle is half of a small square.'], [`Square: ${s} × ${s} = ${s * s}`, `One corner: {1/2} × ${a} × ${a} = ${N(q(a * a, 2))}. Four corners: ${2 * a * a}`, `${s * s} − ${2 * a * a} = ${A} cm^2`], [[s * s - 4 * a * a, 'Each corner is a triangle, so take half.'], [q(2 * s * s - a * a, 2), 'There are four corners, not one.']]);
     }],
     3: [r => {
       const W = r.int(10, 16), H = r.int(6, 10), w = r.int(3, 5), h = r.int(2, 4), c = q(r.pick([250, 350, 450]), 100), A = W * H - w * h;
       return Qn(`This is a plan of a room. Carpet costs ${$(c)} per square foot. How much does it cost to carpet the room? How long is the baseboard that goes around all the walls?`, [num(c.mul(A), { label: 'Carpet', pre: '$' }), num(2 * (W + H), { label: 'Baseboard', unit: 'feet' })], ['Carpet needs the area. Baseboard needs the perimeter.', 'To find the perimeter, find the two sides that have no label.'], [`Area: ${W * H} − ${w * h} = ${A} square feet`, `${A} × ${$(c)} = ${$(c.mul(A))}`, `Perimeter: ${W} + ${H} + ${W - w} + ${h} + ${w} + ${H - h} = ${2 * (W + H)} feet`], [[c.mul(W * H), 'Take away the missing corner first.'], [2 * (W + H) - w - h, 'You missed two sides at the corner.', 1]], fig.lshape(W, H, w, h, 'ft'));
+    }, r => {
+      const L = r.int(6, 10) * 2, W = r.int(5, 8) * 2, p = r.int(1, 3), c = r.pick([4, 5, 6, 8]), path = L * W - (L - 2 * p) * (W - 2 * p);
+      return Qn(`A garden is ${L} m long and ${W} m wide. A stone path ${p} m wide runs along the inside of all four edges. The rest is grass. Stone costs $${c} for each square meter. How much does the path cost?`, num(path * c, { pre: '$' }), ['Draw it. How long and how wide is the grass?', `The path takes ${p} m from both ends.`], [`Grass: (${L} − ${2 * p}) × (${W} − ${2 * p}) = ${L - 2 * p} × ${W - 2 * p} = ${(L - 2 * p) * (W - 2 * p)} m^2`, `Path: ${L * W} − ${(L - 2 * p) * (W - 2 * p)} = ${path} m^2`, `${path} × $${c} = $${path * c}`], [[(L * W - (L - p) * (W - p)) * c, `The path is on both ends, so take away ${p} m twice.`], [2 * (L + W) * p * c, 'That counts the four corners twice.'], [path, 'That is the area of the path. Now find the cost.']]);
     }]
   },
   surface: {

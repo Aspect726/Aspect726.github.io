@@ -4,9 +4,10 @@ import ratio from './q-ratio.js';
 import algebra from './q-algebra.js';
 import geometry from './q-geometry.js';
 import data from './q-data.js';
+import long from './q-long.js';
 export { grade } from './answers.js';
 
-const bank = { ...number, ...ratio, ...algebra, ...geometry, ...data };
+const bank = { ...number, ...ratio, ...algebra, ...geometry, ...data, ...long };
 export const hasSkill = id => id in bank;
 export const templates = (id, level) => bank[id][level].length;
 
@@ -25,12 +26,14 @@ export function make(skill, level = 1, seed = 0, which) {
   return { ...made, text: an(made.text), hints: made.hints.map(an), steps: made.steps.map(an), skill, level, seed, which: n % list.length };
 }
 // Questions for a sheet or a session: rotate the templates and avoid repeats.
+// Two questions are the same when the words, the picture and the choices are all the same.
+export const idOf = q => plain(q.text) + q.fig + q.fields.map(f => [...(f.options || [])].sort()).join();
 export function makeSet(plan, seed, seen = new Set()) {
   const used = {};
   return plan.map(([skill, level], i) => {
     const key = `${skill}/${level}`, n = used[key] = (used[key] ?? Math.floor(rng(`${seed}/${key}`).next() * 9)) + 1;
     for (let t = 0; ; t++) {
-      const made = make(skill, level, `${seed}/${i}/${t}`, n), id = plain(made.text) + made.fig;
+      const made = make(skill, level, `${seed}/${i}/${t}`, n), id = idOf(made);
       if (!seen.has(id) || t > 40) { seen.add(id); return made; }
     }
   });

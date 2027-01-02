@@ -5,6 +5,8 @@ A static math site for one student and one teacher. The README explains the part
 - Never change `sheets/`: those weeks are already printed. Never delete `logins.json` or the `student-data` branch.
 - This repository can be public. Never put a name, score, answer key or scan on `main`, and never put a name or an email on `student-data`.
 - Run `npm test` before every pull request.
+- Week names in saved data are `j1`, `j2`, `w3`, `j4` … `j13`; `w1` and `w2` are from November. Never rename one, and never change how a question or packet is built once he has used it: add new templates at the end of a list. Both would break saved answers and printed keys.
+- Packets in `packets/` have no names and no answers. Their keys go on `student-data` with a `week` file (see the README).
 
 ## Write a weekly report
 
