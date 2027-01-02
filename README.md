@@ -37,6 +37,10 @@ When the key expires, sign in as the teacher and go to **Settings > GitHub key >
 | Packet rules: due, owed, missed, the note to Mom | `app/packets.js` |
 | The practice test map | `app/content/test.js` |
 
+## The teacher's pages
+
+**Weeks** is the home page: this week, one row for each day, with all 13 weeks across the top. **Progress** holds the graphs, profile, tests, reports and Ready for April. **Lessons** holds every lesson and the sheet maker. **Settings** holds the start date, packet rules, prizes and logins.
+
 ## The 13 weeks
 
 The course starts on Saturday, January 2, 2027 and ends before April 1. A week runs from Saturday to Friday. Saturday and Sunday are lessons, Monday to Thursday are packets, and Friday is a test.
@@ -45,17 +49,21 @@ The course starts on Saturday, January 2, 2027 and ends before April 1. A week r
 - Week 1 uses the finished PDFs in `packets/`. Week 3 uses its printed sheets in `sheets/`. The site builds every other packet, and the same week and version always give the same questions.
 - `w1` and `w2` are the two weeks from November. They stay under **From November** with their old scores.
 - The PDFs in `sheets/` are already printed. They must stay exactly as they are, and a test checks that.
-- To take a week off, open the week in **Curriculum** and press **Start one week later**.
+- To take a week off, open the week, then **Skills, slides link, notes and week off**, and press **Take a week off first**.
 
 ### Packets
 
 1. A packet is due by the end of its day. The student presses **I finished it** after four checks.
-2. The next day, the teacher's Overview asks about a packet that is not finished: **He missed it**, **Done on time** or **Sick or away**. Nothing costs points until the teacher answers.
+2. The next day, the teacher's Weeks page asks about a packet that is not finished: **He missed it**, **Done on time** or **Sick or away**. Nothing costs points until the teacher answers.
 3. A miss takes away 1 point. The packet stays owed and comes first the next day. Finishing late does not give the point back.
-4. After two misses in one week, the Overview has a short note to Mom to copy. The site never sends it. **Settings > Packets** changes both numbers.
+4. After two misses in one week, the Weeks page has a short note to Mom to copy. The site never sends it. **Settings > Packets** changes both numbers.
 5. When the teacher adds a score, the question numbers he missed choose the skills for the next Fix-up parts.
 
-**Curriculum > Ready for April** shows every unit, and how well he knows each skill now.
+**Progress > Ready for April** shows every unit, and how well he knows each skill now.
+
+### Fresh start
+
+**Settings > Fresh start** sets stars, points, practice and progress back to zero from a date (`fresh` in the `settings` row). Nothing is deleted. Earlier scores stay in the Profile, earlier weeks stay in Reports, and the practice test still chooses the Fix-up skills. The same panel undoes it.
 
 ### Add slides and answer keys
 
@@ -67,7 +75,7 @@ Keys for the finished PDFs are saved with his work, not on `main`. `node tools/r
 
 ## Import a graded test
 
-**Tests > Import marks** takes a file like this. `node tools/report.mjs add <file>` takes it too. `cause` is `teach`, `directions` or `slip`. `image` is optional.
+**Progress > Tests and scores > Import marks** takes a file like this. `node tools/report.mjs add <file>` takes it too. `cause` is `teach`, `directions` or `slip`. `image` is optional.
 
 ```json
 {
@@ -89,7 +97,7 @@ Keys for the finished PDFs are saved with his work, not on `main`. `node tools/r
 
 ## Weekly reports
 
-**Reports** in the teacher portal has one report for each week, Saturday to Friday. It combines online practice, paper scores and the practice test. **Print or save as PDF** uses the browser's print window. **Edit** adds writing and moves, hides or renames parts.
+**Progress > Weekly reports** in the teacher portal has one report for each week, Saturday to Friday. It combines online practice, paper scores and the practice test. **Print or save as PDF** uses the browser's print window. **Edit** adds writing and moves, hides or renames parts.
 
 Claude can write on a report in two ways:
 
@@ -114,7 +122,7 @@ Claude can write on a report in two ways:
 
 ## Student profile
 
-**Profile** in the teacher portal shows what is solid, what is missing and what to teach next. The words come from a file like this. The scores, levels and progress on each gap are worked out from the newest marks and answers. Import it under **Tests > Import marks**, or run `node tools/report.mjs add <file>`.
+**Progress > Profile** in the teacher portal shows what is solid, what is missing and what to teach next. The words come from a file like this. The scores, levels and progress on each gap are worked out from the newest marks and answers. Import it under **Progress > Tests and scores > Import marks**, or run `node tools/report.mjs add <file>`.
 
 ```json
 {

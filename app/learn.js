@@ -4,7 +4,7 @@ import { UNITS, LAST, DEFAULT_BEGIN, week as courseWeek, dayTopic, taughtBy, sch
 import { QUESTIONS, PARTS } from './content/test.js';
 
 export const dateOf = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-export const DEFAULTS = { name: '', goal: 20, first: 35, step: 10, phase: 'auto', begin: DEFAULT_BEGIN, off: [], missCost: 1, momAfter: 2, partsDone: [], shareReport: false, dark: '' };
+export const DEFAULTS = { name: '', goal: 20, first: 35, step: 10, phase: 'auto', begin: DEFAULT_BEGIN, off: [], missCost: 1, momAfter: 2, fresh: '', partsDone: [], shareReport: false, dark: '' };
 export const settings = store => ({ ...DEFAULTS, ...(store.get('settings') || {}) });
 // Slides and notes for a week. November's weeks were saved by number before the weeks had tags.
 export const weekRow = (store, w) => ({ ...(w.tag[0] === 'w' ? store.get(`week:${w.tag.slice(1)}`) : {}), ...(store.get(`week:${w.tag}`) || {}) });
@@ -13,11 +13,15 @@ export const plan = s => schedule({ begin: s.begin, off: s.off });
 export function phase(s, date = dateOf()) { return s.phase !== 'auto' ? s.phase : date >= s.begin ? 'course' : 'test'; }
 export const weekNow = (s, date = dateOf()) => courseDay(plan(s), date) || (date < s.begin ? null : date > plan(s)[LAST].last ? { week: LAST, day: 6, over: true } : null);
 
+// A fresh start: work from before settings.fresh stays saved, but only the profile and the weekly reports still show it.
+export const sinceFresh = (store, rows) => { const from = settings(store).fresh; return from ? rows.filter(r => !r.d || r.d >= from) : rows; };
 let cache = {};
-export function answers(store) {
-  if (cache.store !== store || cache.version !== store.version) cache = { store, version: store.version, list: store.list('a:').sort((a, b) => (a.at || a.t) - (b.at || b.t)) };
-  return cache.list;
+function load(store) {
+  if (cache.store !== store || cache.version !== store.version) { const all = store.list('a:').sort((a, b) => (a.at || a.t) - (b.at || b.t)); cache = { store, version: store.version, all, list: sinceFresh(store, all) }; }
+  return cache;
 }
+export const answers = store => load(store).list;
+export const allAnswers = store => load(store).all;
 export const answersOn = (store, date) => answers(store).filter(a => a.d === date);
 export const accuracy = list => list.length ? list.filter(a => a.ok).length / list.length : null;
 export const pct = x => x == null ? '' : `${Math.round(x * 100)}%`;
@@ -60,11 +64,11 @@ export function testReport(store) {
   const parts = PARTS.map(p => { const all = QUESTIONS.filter(q => q.part === p.n), list = all.filter(q => m.has(q.n)); return { ...p, graded: list.length === all.length, started: list.length > 0, ...total(list), outOf: add(all, q => q.points) }; });
   return { marks: m, done, topics, causes, parts, ...total(done), unchecked: done.filter(q => !m.get(q.n).checked).length };
 }
-// Every score, with the practice test as one of them.
-export function scores(store) {
+// Every score, with the practice test as one of them. `all` adds the ones from before a fresh start.
+export function scores(store, all = false) {
   const list = store.list('score:').map(r => ({ ...r, pct: r.missing ? null : r.score / r.max })); const t = testReport(store);
   if (t.count) list.push({ id: 'test', title: t.count === 82 ? 'Grade 6 practice test' : `Grade 6 practice test, first ${t.count} questions`, kind: 'Test', d: store.get('settings')?.testDate || dateOf(), score: t.got, max: t.of, pct: t.got / t.of });
-  return list.sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
+  return (all ? list : sinceFresh(store, list)).sort((a, b) => a.d < b.d ? -1 : a.d > b.d ? 1 : 0);
 }
 // Skills to fix, most lost points first. Ideas that need teaching weigh double.
 export function fixList(store) {
@@ -117,8 +121,8 @@ export function nextSkill(store, { recent = [], random = Math.random, date = dat
 // Points: one at `first` answers in a day, then one for each `step` more.
 export const earned = (count, s) => count < s.first ? 0 : 1 + Math.floor((count - s.first) / Math.max(1, s.step));
 export const pointsFor = store => {
-  const got = store.list('pt:').reduce((n, r) => n + r.points, 0), extra = store.list('ledger:').reduce((n, r) => n + r.points, 0);
-  return { balance: got + extra, earned: got + store.list('ledger:').filter(r => r.points > 0).reduce((n, r) => n + r.points, 0) };
+  const ledger = sinceFresh(store, store.list('ledger:')), got = sinceFresh(store, store.list('pt:')).reduce((n, r) => n + r.points, 0), extra = ledger.reduce((n, r) => n + r.points, 0);
+  return { balance: got + extra, earned: got + ledger.filter(r => r.points > 0).reduce((n, r) => n + r.points, 0) };
 };
 export function countPoints(store, date) {
   const n = earned(answersOn(store, date).length, settings(store)), old = store.get(`pt:${date}`)?.points || 0;
@@ -129,9 +133,9 @@ export function streak(store, date = dateOf()) {
   while (days.has(at)) { n++; at = addDays(at, -1); } return n;
 }
 // Everything the graphs need, for the days from `from` to `to`.
-export function daily(store, from, to) {
+export function daily(store, from, to, list = answers(store)) {
   const by = new Map(); for (let d = from; d <= to; d = addDays(d, 1)) by.set(d, { d, count: 0, right: 0, sec: 0 });
-  for (const a of answers(store)) { const o = by.get(a.d); if (o) { o.count++; o.right += a.ok ? 1 : 0; o.sec += Math.min(a.sec || 0, 600); } }
+  for (const a of list) { const o = by.get(a.d); if (o) { o.count++; o.right += a.ok ? 1 : 0; o.sec += Math.min(a.sec || 0, 600); } }
   return [...by.values()];
 }
 export const isKnown = id => Boolean(known(id));

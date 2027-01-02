@@ -3,7 +3,7 @@ import { check, dialog, star, stars3, h, m, icon, head, panel, link, btn, bar, e
 import { TOPICS, skillName, SKILLS } from '../content/skills.js';
 import { PARTS, partPoints } from '../content/test.js';
 import { WEEKS, EARLIER, week, dayTopic, addDays, daysBetween, READY_BY } from '../content/course.js';
-import { weekRow, settings, phase, weekNow, answersOn, answers, dateOf, fixList, allStats, pointsFor, streak, testReport, plan, daily, pct, accuracy, STATES } from '../learn.js';
+import { weekRow, settings, phase, weekNow, answersOn, answers, dateOf, fixList, allStats, pointsFor, streak, testReport, plan, daily, pct, accuracy, STATES, sinceFresh } from '../learn.js';
 import { packets, owed, dueToday, finish } from '../packets.js';
 import { stateTag } from './lesson.js';
 import { courseTabs, readyCount } from './ready.js';
@@ -82,12 +82,12 @@ export function weeksPage(ctx) {
   const card = (w, i) => { const mine = all.filter(p => p.tag === w.tag), got = mine.filter(p => p.finished || p.away).length, here = now?.week === w.n && !w.earlier && !now.over, done = w.earlier || weekRow(store, w).done || (dates[w.n].last < today && got === mine.length), skills = [...new Set([...w.lessons, ...(w.earlier ? [] : [w.wed, w.thu])].flatMap(l => l.skills))];
     return h('li', { class: `card weekcard k${i % 5} ${done ? 'done' : ''} ${here ? 'here' : ''}` }, h('div.topichead', h('span.badge2', done ? icon('check') : String(w.n)), h('div', { style: 'flex:1;min-width:0' }, h('h2', w.title), h('p.soft.small', here ? 'This week' : w.earlier ? 'Finished in November' : done ? 'Finished' : `Starts ${day(dates[w.n].first)}`)), buddyFace(i)), h('p', m(w.goal)), !w.earlier && dates[w.n].first <= today && h('p.soft.small', `${got} of ${mine.length} packets finished`),
       skills.length ? h('div.skillrows', skills.slice(0, 8).map(k => h('a', { href: `#/skill/${k}` }, h('span', skillName(k)), stars3(skillStars(stats.get(k)), STATES[stats.get(k).state])))) : ''); };
-  return h('div.page.free', head('Lessons', 'Thirteen weeks, from January to the start of April.', courseTabs(ctx, '')), h('ol.weekgrid', WEEKS.map(card)), h('h2', { style: 'margin-top:10px' }, 'From November'), h('ol.weekgrid', EARLIER.map(card)));
+  return h('div.page.free', head('Lessons', 'Thirteen weeks, from January to the start of April.', courseTabs(ctx, '')), h('ol.weekgrid', WEEKS.map(card)), !settings(ctx.store).fresh && h('h2', { style: 'margin-top:10px' }, 'From November'), !settings(ctx.store).fresh && h('ol.weekgrid', EARLIER.map(card)));
 }
 const buddyFace = i => h('span.buddy', { 'aria-hidden': 'true', svg: buddySvg(BUDDIES[i % 4].id) });
 export function rewardsPage(ctx) {
   const { store } = ctx, s = settings(store), b = pointsFor(store).balance, c = answersOn(store, dateOf()).length, nextAt = c < s.first ? s.first : s.first + (Math.floor((c - s.first) / s.step) + 1) * s.step;
-  const asks = store.list('ask:').filter(a => a.state === 'open'), prizes = store.list('prize:').filter(p => p.active !== false).sort((a, z) => a.cost - z.cost), hist = [...store.list('pt:').map(p => ({ d: p.d, why: 'Practice', points: p.points })), ...store.list('ledger:')].sort((a, z) => (a.d < z.d ? 1 : -1));
+  const asks = store.list('ask:').filter(a => a.state === 'open'), prizes = store.list('prize:').filter(p => p.active !== false).sort((a, z) => a.cost - z.cost), hist = [...sinceFresh(store, store.list('pt:')).map(p => ({ d: p.d, why: 'Practice', points: p.points })), ...sinceFresh(store, store.list('ledger:'))].sort((a, z) => (a.d < z.d ? 1 : -1));
   const ask = async p => { if (await confirm(p.name, `Ask for this? It costs ${n(p.cost, 'point')}. Your tutor says yes before any points are used.`, 'Ask')) { store.add('ask', { prize: p.id, name: p.name, cost: p.cost, d: dateOf(), state: 'open' }); ctx.sync?.now(); toast('Asked. Your tutor will see it.'); ctx.redraw(); } };
   const total = starCount(store), l = look(store), choose = patch => { setLook(store, patch); paint(store); ctx.sync?.now(); sound.right(3); ctx.redraw(); }, held = asks.reduce((t, a) => t + a.cost, 0);
   return h('div.page.free', head('Rewards', 'Spend points on prizes. Collect stars to open new worlds. Make the site yours.'),

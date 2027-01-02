@@ -3,7 +3,7 @@
 // tools/report.mjs can use it too.
 //   report:2027-02-06        {d, title, order: [ids], hide: [ids]}
 //   say:2027-02-06:big-idea  {d, by, title, text, after, bars, table}
-import { answers, accuracy, daily, settings, scores, marks, fixList, levelFor, plan, dateOf, isKnown } from './learn.js';
+import { allAnswers, accuracy, daily, settings, scores, marks, fixList, levelFor, plan, dateOf, isKnown } from './learn.js';
 import { addDays, WEEKS, byTag, weekLabel } from './content/course.js';
 import { weekSummary } from './packets.js';
 import { QUESTIONS, TEST_TOPICS, CAUSES } from './content/test.js';
@@ -21,14 +21,14 @@ export const asked = a => a.src !== 'old' ? a.x : !a.skill.startsWith('frac') ? 
 export const writing = (store, week) => store.list(`say:${week}:`).sort((a, b) => (a.at || 0) - (b.at || 0) || (a.id < b.id ? -1 : 1));
 // Every week from the first work to today, newest first.
 export function weeks(store, today = dateOf()) {
-  const dates = [answers(store)[0]?.d, ...scores(store).map(x => x.d)].filter(Boolean).sort(), now = saturday(today), out = [];
+  const dates = [allAnswers(store)[0]?.d, ...scores(store, true).map(x => x.d)].filter(Boolean).sort(), now = saturday(today), out = [];
   for (let w = dates.length ? saturday(dates[0]) : now; w <= now; w = addDays(w, 7)) out.unshift(w);
   return out;
 }
 export function facts(store, first, today = dateOf()) {
-  const last = addDays(first, 6), set = settings(store), all = answers(store), list = all.filter(a => a.d >= first && a.d <= last), before = all.filter(a => a.d < first);
-  const prevWeek = before.length ? saturday(before.at(-1).d) : null, prev = before.filter(a => a.d >= prevWeek), days = daily(store, first, last);
-  const paper = scores(store).filter(x => x.id !== 'test' && x.d >= first && x.d <= last), counted = paper.filter(x => !x.missing);
+  const last = addDays(first, 6), set = settings(store), all = allAnswers(store), list = all.filter(a => a.d >= first && a.d <= last), before = all.filter(a => a.d < first);
+  const prevWeek = before.length ? saturday(before.at(-1).d) : null, prev = before.filter(a => a.d >= prevWeek), days = daily(store, first, last, all);
+  const paper = scores(store, true).filter(x => x.id !== 'test' && x.d >= first && x.d <= last), counted = paper.filter(x => !x.missing);
   const skills = [...new Set(list.map(a => a.skill))].filter(isKnown).map(id => { const l = list.filter(a => a.skill === id), old = before.filter(a => a.skill === id); return { id, name: skillName(id), count: l.length, right: l.filter(a => a.ok).length, before: old.length ? { count: old.length, right: old.filter(a => a.ok).length } : null, level: levelFor([...old, ...l]) }; }).sort((a, b) => b.count - a.count);
   const done = [...marks(store)].filter(([, m]) => { const d = markDate(store, m); return d >= first && d <= last; }), qs = done.map(([n, m]) => ({ q: QUESTIONS[n - 1], m }));
   const total = l => ({ got: round(l.reduce((t, x) => t + x.m.score, 0)), of: l.reduce((t, x) => t + x.q.points, 0) }), causes = {};
