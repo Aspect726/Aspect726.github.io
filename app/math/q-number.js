@@ -70,7 +70,7 @@ export default {
       return Qn(`A cube has edges of ${s} cm. A second cube has edges ${k === 2 ? 'twice' : `${k} times`} as long. How many of the small cubes would fill the large cube?`, num(k ** 3), ['How many small cubes fit along one edge of the large cube?', 'Think of length, width and height.'], [`${k} small cubes fit along each edge.`, `${k} × ${k} × ${k} = ${k ** 3} small cubes.`, `Check with volumes: ${N(b)} ÷ ${a} = ${k ** 3}.`], [[k, 'That is how many fit along one edge. A cube has three directions.'], [k * k, 'That covers one layer. How many layers are there?']]);
     }, r => {
       const k = r.int(3, 5), a = r.int(2, 4), n = k + a;
-      return Qn(`Find *n*.\n2^*n* = ${2 ** k} × ${2 ** a}`, num(n, { label: 'n' }), ['Write each number on the right as a power of 2.', 'Count all of the 2s being multiplied.'], [`${2 ** k} = 2^${k} and ${2 ** a} = 2^${a}.`, `Together that is ${k} + ${a} = ${n} factors of 2, so *n* = ${n}.`], [[k * a, 'Count the 2s in both groups. You add the counts, because the factors are lined up in one long product.']]);
+      return Qn(`Find *n*.\n2^{*n*} = ${2 ** k} × ${2 ** a}`, num(n, { label: 'n' }), ['Write each number on the right as a power of 2.', 'Count all of the 2s being multiplied.'], [`${2 ** k} = 2^${k} and ${2 ** a} = 2^${a}.`, `Together that is ${k} + ${a} = ${n} factors of 2, so *n* = ${n}.`], [[k * a, 'Count the 2s in both groups. You add the counts, because the factors are lined up in one long product.']]);
     }]
   },
   order: {

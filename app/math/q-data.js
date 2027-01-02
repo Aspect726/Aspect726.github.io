@@ -1,5 +1,5 @@
 import { q, N, F, M, sum } from './core.js';
-import { num, frac, list, choice, yesNo, Qn } from './make.js';
+import { num, frac, near, list, choice, yesNo, Qn } from './make.js';
 import * as fig from './figures.js';
 const total = L => L.reduce((a, b) => a + b, 0), sorted = L => [...L].sort((a, b) => a - b);
 const med = L => { const s = sorted(L), n = s.length; return n % 2 ? q(s[(n - 1) / 2]) : q(s[n / 2 - 1] + s[n / 2], 2); };
@@ -90,6 +90,9 @@ export default {
     2: [r => {
       const L = r.pick([[2, 3, 3, 4, 4, 5, 6, 6, 21], [1, 2, 2, 3, 3, 4, 27], [4, 5, 5, 6, 7, 8, 28], [3, 3, 4, 5, 5, 6, 30]]), m = q(total(L), L.length);
       return Qn(`Families were asked how many books they borrowed.\n${show(r.shuffle(L))}\nFind the mean and the median. Which describes a typical family better?`, [num(m, { label: 'Mean' }), num(med(L), { label: 'Median' }), choice(r, 'The median', [['The mean', `The mean is ${N(m)}, which is more than almost every family borrowed.`]], { label: 'Better', keep: ['The mean', 'The median'] })], ['Put them in order for the median.', `Is one number pulling the mean up?`], [`Mean: ${total(L)} ÷ ${L.length} = ${N(m)}`, `In order: ${show(L)}. The median is ${N(med(L))}.`, `The ${L[L.length - 1]} pulls the mean up, so the median is a better typical value.`]);
+    }, r => {
+      const L = r.pick([[20, 22, 23, 24, 25, 26, 70], [8, 9, 10, 10, 11, 12, 45], [31, 33, 34, 35, 36, 38, 3]]), o = L[6], rest = L.slice(0, 6), m2 = q(total(rest), 6);
+      return Qn(`Seven scores are ${r.shuffle(L).join(', ')}. One score was typed wrong, so it is taken out. It is the outlier. What is the mean of the other six scores? Round to the nearest tenth if you need to.`, near(m2, .05), ['Which score is far from the rest?', 'Add the other six. Divide by 6.'], [`The outlier is ${o}.`, `${rest.join(' + ')} = ${total(rest)}`, `${total(rest)} ÷ 6 ${m2.terminates ? '=' : 'is about'} ${m2.terminates ? N(m2) : N(m2, 1)}`], [[q(total(rest), 7), 'There are six scores now, so divide by 6.']]);
     }],
     3: [r => {
       const L = r.pick([[6, 8, 9, 10, 12], [10, 12, 13, 15, 20], [5, 7, 8, 9, 11]]), k = r.pick([10, 20, 25, 30]);
@@ -100,10 +103,16 @@ export default {
     1: [r => {
       const L = r.until(() => Array.from({ length: 7 }, () => r.int(2, 30)), L => new Set(L).size === 7), f = quart(L), s = sorted(L);
       return Qn(`Find the lower quartile (Q1), the upper quartile (Q3) and the interquartile range (IQR).\n${show(s)}`, [num(f[1], { label: 'Q1' }), num(f[3], { label: 'Q3' }), num(f[3].sub(f[1]), { label: 'IQR' })], [`The median is ${N(f[2])}. Leave it out of both halves.`, 'Q1 is the median of the lower half. Q3 is the median of the upper half.'], [`Median: ${N(f[2])}`, `Lower half: ${show(s.slice(0, 3))}, so Q1 = ${N(f[1])}`, `Upper half: ${show(s.slice(4))}, so Q3 = ${N(f[3])}`, `IQR = ${N(f[3])} − ${N(f[1])} = ${N(f[3].sub(f[1]))}`], [[s[6] - s[0], 'That is the range. The IQR uses only the quartiles.', 2]]);
+    }, r => {
+      const L = r.until(() => Array.from({ length: 8 }, () => r.int(3, 30)), L => new Set(L).size === 8), f = quart(L), s = sorted(L);
+      return Qn(`Find the lower quartile (Q1) and the upper quartile (Q3).\n${show(s)}`, [num(f[1], { label: 'Q1' }), num(f[3], { label: 'Q3' })], ['There are 8 numbers, so each half has 4.', 'Q1 is halfway between the two middle numbers of the lower half.'], [`Lower half: ${show(s.slice(0, 4))}. Halfway between ${s[1]} and ${s[2]} is ${N(f[1])}.`, `Upper half: ${show(s.slice(4))}. Halfway between ${s[5]} and ${s[6]} is ${N(f[3])}.`], [[s[1], 'A half with 4 numbers has two middle numbers. Go halfway between them.'], [s[5], 'A half with 4 numbers has two middle numbers. Go halfway between them.', 1]]);
     }],
     2: [r => {
       const n = r.pick([8, 10, 11]), L = r.until(() => Array.from({ length: n }, () => r.int(8, 44)), L => new Set(L).size > n - 3), f = quart(L), s = sorted(L), h = Math.floor(n / 2);
       return Qn(`These are minutes of piano practice.\n${show(L)}\nFind the median and the interquartile range (IQR).`, [num(f[2], { label: 'Median' }), num(f[3].sub(f[1]), { label: 'IQR' })], ['Put the numbers in order first.', 'Split them into two halves and find the middle of each half.'], [`In order: ${show(s)}`, `Median: ${N(f[2])}`, `Q1 = ${N(f[1])} and Q3 = ${N(f[3])}`, `IQR = ${N(f[3].sub(f[1]))}`], [[s[n - 1] - s[0], 'That is the range. The IQR uses only the quartiles.', 1]]);
+    }, r => {
+      const a = r.int(8, 20), iqr = r.int(5, 14), n = r.pick([24, 32, 40, 60]), what = r.pick([['between the two quartiles', 2], ['above the upper quartile', 1], ['above the lower quartile', 3]]);
+      return Qn(`${n} runners finish a race. The lower quartile of their times is ${a} minutes, and the interquartile range (IQR) is ${iqr} minutes. What is the upper quartile? About how many runners have a time ${what[0]}?`, [num(a + iqr, { label: 'Upper quartile', unit: 'minutes' }), num(n * what[1] / 4, { label: 'Runners' })], ['The IQR is the upper quartile minus the lower quartile.', 'The quartiles cut the runners into four equal groups.'], [`Upper quartile: ${a} + ${iqr} = ${a + iqr} minutes`, `${what[1]} of the 4 groups: {${what[1]}/4} × ${n} = ${n * what[1] / 4} runners`], [[a - iqr < 0 ? iqr : a - iqr, 'The upper quartile is more than the lower one, so add.'], [n / 4 === n * what[1] / 4 ? n / 2 : n / 4, 'How many of the four groups are included?', 1]]);
     }],
     3: [r => {
       const L = r.pick([[12, 14, 15, 18, 20, 22, 25], [30, 34, 35, 40, 41, 46, 50], [5, 8, 9, 11, 14, 15, 19]]), f = quart(L), k = r.pick([10, 15, 20]);
@@ -120,10 +129,16 @@ export default {
       const a = r.int(4, 10), five = [a, a + r.int(4, 6)]; five.push(five[1] + r.int(3, 6)); five.push(five[2] + r.int(3, 6)); five.push(five[3] + r.int(4, 7));
       const o = r.pick([[`${five[1]} minutes or more`, 75], [`${five[2]} minutes or more`, 50], [`${five[3]} minutes or more`, 25], [`between ${five[1]} and ${five[3]} minutes`, 50]]);
       return Qn(`The box plot shows how long 40 students took on a puzzle. About how many took ${o[0]}?`, num(o[1] * 40 / 100, { unit: 'students' }), ['The four sections each hold about one fourth of the data.', 'How many sections are included?'], [`Each section holds about 25% of the students, or 10.`, `${o[1] / 25} section${o[1] > 25 ? 's' : ''}: ${o[1] / 25} × 10 = ${o[1] * 40 / 100} students`], [[o[1], 'That is the percent. How many of the 40 students is it?']], fig.boxPlots([{ five }], 0, 40, 5, 'Minutes'));
+    }, r => {
+      const L = r.until(() => Array.from({ length: r.pick([8, 10, 11]) }, () => r.int(4, 38)), L => new Set(L).size === L.length), f = quart(L), s = sorted(L);
+      return Qn(`You want to draw a box plot for these data.\n${show(L)}\nWrite the five numbers you need, from least to greatest: minimum, Q1, median, Q3, maximum.`, list(f.map(v => q(v)), { wide: true }), ['Put the data in order first.', 'Find the median. Then find the middle of each half.'], [`In order: ${show(s)}`, `Median: ${N(f[2])}. Q1: ${N(f[1])}. Q3: ${N(f[3])}`, `The five numbers are ${f.map(v => N(q(v))).join(', ')}.`]);
     }],
     3: [r => {
       const m = r.int(16, 20), A = [m - r.int(8, 10), m - r.int(2, 4), m, m + r.int(2, 4), m + r.int(8, 11)], m2 = m + r.pick([3, 4, 5]), B = [m2 - r.int(12, 14), m2 - r.int(6, 8), m2, m2 + r.int(5, 7), m2 + r.int(9, 13)];
       return Qn('The box plots show points scored by two teams. Which team usually scores more? Which team is more consistent?', [choice(r, 'Team B', [['Team A', 'Compare the medians, the lines inside the boxes.']], { label: 'Usually scores more', keep: ['Team A', 'Team B'] }), choice(r, 'Team A', [['Team B', 'A longer box means the scores are more spread out.']], { label: 'More consistent', keep: ['Team A', 'Team B'] })], ['Compare the medians to see who usually scores more.', 'Compare the lengths of the boxes to see who is more consistent.'], [`Medians: A is ${m}, B is ${m2}. Team B usually scores more.`, `IQRs: A is ${A[3] - A[1]}, B is ${B[3] - B[1]}. Team A has the shorter box, so it is more consistent.`], [], fig.boxPlots([{ name: 'Team A', five: A }, { name: 'Team B', five: B }], 0, 40, 5, 'Points'));
+    }, r => {
+      const a = r.int(6, 9), B = [a, a + 4, a + 9, a + 14, a + 19], up = r.next() < .5, A = up ? [a - 2, a + 2, a + 5, a + 9, a + 15] : [a + 3, a + 9, a + 13, a + 17, a + 22], n = r.pick([20, 24, 28, 32, 40]), want = up ? n / 4 : 3 * n / 4;
+      return Qn(`The box plots show minutes of reading for two classes. Class A has ${n} students. About how many students in Class A read longer than the **median** of Class B?`, num(want, { unit: 'students' }), ['Find the median of Class B. Where does that number fall on Class A?', 'Each section of a box plot holds about one fourth of the students.'], [`The median of Class B is ${B[2]}. That is the ${up ? 'upper' : 'lower'} quartile of Class A.`, `About {${up ? 1 : 3}/4} of Class A is above it.`, `{${up ? 1 : 3}/4} × ${n} = ${want} students`], [[n / 2, 'Half of Class A is above its own median, not above the median of Class B.'], [n - want, 'That is how many read less.']], fig.boxPlots([{ name: 'Class A', five: A }, { name: 'Class B', five: B }], 0, 40, 5, 'Minutes'));
     }]
   },
   mad: {

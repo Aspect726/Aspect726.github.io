@@ -4,7 +4,8 @@
 //   report:2027-02-06        {d, title, order: [ids], hide: [ids]}
 //   say:2027-02-06:big-idea  {d, by, title, text, after, bars, table}
 import { answers, accuracy, daily, settings, scores, marks, fixList, levelFor, plan, dateOf, isKnown } from './learn.js';
-import { addDays, WEEKS } from './content/course.js';
+import { addDays, WEEKS, byTag, weekLabel } from './content/course.js';
+import { weekSummary } from './packets.js';
 import { QUESTIONS, TEST_TOPICS, CAUSES } from './content/test.js';
 import { skillName } from './content/skills.js';
 
@@ -35,16 +36,17 @@ export function facts(store, first, today = dateOf()) {
   const test = qs.length ? { ...total(qs), questions: qs.length, unchecked: qs.filter(x => !x.m.checked).length, topics: TEST_TOPICS.map(t => ({ name: t.name, ...total(qs.filter(x => x.q.topic === t.id)) })).filter(t => t.of), causes: CAUSES.filter(c => causes[c.id]).map(c => ({ name: c.name, points: causes[c.id] })), missed: qs.filter(x => x.m.score < x.q.points).map(({ q, m }) => ({ question: q.n, score: m.score, of: q.points, wrote: m.said, right: m.right, notes: (m.causes || []).map(c => c.note).filter(Boolean) })) } : null;
   const here = new Set(done.map(([n]) => n)), next = [
     ...(test ? fixList(store).filter(f => f.from.some(n => here.has(n))).slice(0, 5).map(f => ({ id: f.skill, name: skillName(f.skill), why: `Lost points on test question${f.from.length > 1 ? 's' : ''} ${f.from.join(', ')}` })) : []),
-    ...skills.filter(k => k.count - k.right > 0 && k.right / k.count < .75).sort((a, b) => a.right / a.count - b.right / b.count).slice(0, 5).map(k => ({ id: k.id, name: k.name, why: `${k.right} of ${k.count} right online` }))
+    ...skills.filter(k => k.count - k.right > 0 && k.right / k.count < .75).sort((a, b) => a.right / a.count - b.right / b.count).slice(0, 5).map(k => ({ id: k.id, name: k.name, why: `${k.right} of ${k.count} right online` })),
+    ...[...new Set(paper.flatMap(x => x.skills || []))].filter(isKnown).map(id => ({ id, name: skillName(id), why: `Missed on ${paper.find(x => x.skills?.includes(id)).title}` }))
   ].filter((k, i, l) => l.findIndex(x => x.id === k.id) === i).slice(0, 6);
-  const course = paper.map(x => /^score:w(\d+)d/.exec(x.id)?.[1]).find(Boolean) || Object.entries(plan(set)).find(([, w]) => w.first === first)?.[0];
-  return { first, last, current: today >= first && today <= last, course: course ? { n: +course, title: WEEKS[course - 1].title } : null, goal: set.goal,
+  const course = paper.map(x => byTag(/^score:([a-z]\d+)d/.exec(x.id)?.[1])).find(Boolean) || WEEKS.find(w => plan(set)[w.n].first === first), packets = course && !course.earlier ? weekSummary(store, course.n, today) : null;
+  return { first, last, current: today >= first && today <= last, course: course ? { n: course.n, label: weekLabel(course), title: course.title } : null, packets, goal: set.goal,
     count: list.length, right: list.filter(a => a.ok).length, accuracy: accuracy(list), sec: days.reduce((t, d) => t + d.sec, 0), active: days.filter(d => d.count).length, met: days.filter(d => d.count >= set.goal).length, days,
     prev: prev.length ? { first: prevWeek, count: prev.length, accuracy: accuracy(prev) } : null,
     paper: { list: paper, got: round(counted.reduce((t, x) => t + x.score, 0)), of: counted.reduce((t, x) => t + x.max, 0), missing: paper.length - counted.length }, test, skills,
-    wrong: list.filter(a => !a.ok).map(a => ({ d: a.d, skill: skillName(a.skill), question: asked(a), answered: us(a.g) || 'nothing', right: us(a.r) })), next, empty: !list.length && !paper.length && !test };
+    wrong: list.filter(a => !a.ok).map(a => ({ d: a.d, skill: skillName(a.skill), question: asked(a), answered: us(a.g) || 'nothing', right: us(a.r) })), next, empty: !list.length && !paper.length && !test && !packets?.onTime && !packets?.missed.length };
 }
-const full = { numbers: f => !f.empty, days: f => f.count, paper: f => f.paper.list.length, test: f => f.test, skills: f => f.skills.length, mistakes: f => f.wrong.length, next: f => f.next.length };
+const full = { numbers: f => !f.empty, days: f => f.count, paper: f => f.paper.list.length || f.packets, test: f => f.test, skills: f => f.skills.length, mistakes: f => f.wrong.length, next: f => f.next.length };
 // What the report shows, in order. Writing sits after the section it names, or at the top.
 export function layout(store, f) {
   const row = store.get(`report:${f.first}`) || {}, say = writing(store, f.first), known = new Set([...SECTIONS.map(s => s.id), ...say.map(w => w.id)]), order = (row.order || []).filter(id => known.has(id));
@@ -117,4 +119,4 @@ The report now: ${JSON.stringify({ title, shown: items.filter(x => !x.hidden).ma
 
 Facts: ${JSON.stringify(forClaude(f))}`;
 }
-export const forClaude = f => ({ ...f, accuracy: f.accuracy == null ? null : round(f.accuracy), minutes: Math.round(f.sec / 60), sec: undefined, days: f.days.map(d => ({ date: d.d, answered: d.count, right: d.right, minutes: Math.round(d.sec / 60) })), prev: f.prev && { ...f.prev, accuracy: round(f.prev.accuracy) }, paper: { ...f.paper, list: f.paper.list.map(x => ({ title: x.title, date: x.d, ...(x.missing ? { missing: true } : { score: x.score, outOf: x.max }) })) } });
+export const forClaude = f => ({ ...f, accuracy: f.accuracy == null ? null : round(f.accuracy), minutes: Math.round(f.sec / 60), sec: undefined, days: f.days.map(d => ({ date: d.d, answered: d.count, right: d.right, minutes: Math.round(d.sec / 60) })), prev: f.prev && { ...f.prev, accuracy: round(f.prev.accuracy) }, paper: { ...f.paper, list: f.paper.list.map(x => ({ title: x.title, date: x.d, ...(x.skills?.length ? { missedSkills: x.skills.map(skillName) } : {}), ...(x.missing ? { missing: true } : { score: x.score, outOf: x.max }) })) } });

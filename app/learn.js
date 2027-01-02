@@ -1,15 +1,17 @@
 // Turns saved answers into what to practice next and how it is going.
 import { SKILLS, skill as known } from './content/skills.js';
-import { WEEKS, weekSkills, schedule, today as courseDay, addDays, daysBetween } from './content/course.js';
+import { UNITS, LAST, DEFAULT_BEGIN, week as courseWeek, dayTopic, taughtBy, schedule, today as courseDay, addDays, daysBetween } from './content/course.js';
 import { QUESTIONS, PARTS } from './content/test.js';
 
 export const dateOf = (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
-export const DEFAULTS = { name: '', goal: 20, first: 35, step: 10, phase: 'auto', start: '2027-02-06', from: 3, breaks: [], partsDone: [], shareReport: false, dark: '' };
+export const DEFAULTS = { name: '', goal: 20, first: 35, step: 10, phase: 'auto', begin: DEFAULT_BEGIN, off: [], missCost: 1, momAfter: 2, partsDone: [], shareReport: false, dark: '' };
 export const settings = store => ({ ...DEFAULTS, ...(store.get('settings') || {}) });
-export const plan = s => schedule({ start: s.start, from: s.from, breaks: s.breaks });
-// 'test' until the course starts again, unless the teacher chose one.
-export function phase(s, date = dateOf()) { return s.phase !== 'auto' ? s.phase : date >= s.start ? 'course' : 'test'; }
-export const weekNow = (s, date = dateOf()) => courseDay(plan(s), date) || (date < s.start ? null : { week: 12, day: 6, over: true });
+// Slides and notes for a week. November's weeks were saved by number before the weeks had tags.
+export const weekRow = (store, w) => ({ ...(w.tag[0] === 'w' ? store.get(`week:${w.tag.slice(1)}`) : {}), ...(store.get(`week:${w.tag}`) || {}) });
+export const plan = s => schedule({ begin: s.begin, off: s.off });
+// 'test' until the course starts, unless the teacher chose one.
+export function phase(s, date = dateOf()) { return s.phase !== 'auto' ? s.phase : date >= s.begin ? 'course' : 'test'; }
+export const weekNow = (s, date = dateOf()) => courseDay(plan(s), date) || (date < s.begin ? null : date > plan(s)[LAST].last ? { week: LAST, day: 6, over: true } : null);
 
 let cache = {};
 export function answers(store) {
@@ -78,13 +80,32 @@ export function fixList(store) {
   return [...out.values()].map(o => { const after = stats.get(o.skill).list.filter(a => a.d >= since), recent = after.slice(-6), good = recent.filter(a => a.ok).length; return { ...o, good, fixed: recent.length >= 5 && good >= 5, tried: after.length }; }).sort((a, b) => a.fixed - b.fixed || b.weight - a.weight);
 }
 
+// Skills missed on packets and Friday tests in the last three weeks, newest and most missed first.
+// A skill drops out after three right answers in a row online.
+export function paperMisses(store, date = dateOf()) {
+  const from = addDays(date, -21), stats = allStats(store), out = new Map();
+  for (const x of store.list('score:')) if (x.skills?.length && x.d >= from && x.d <= date) for (const k of x.skills) { const o = out.get(k) || { skill: k, count: 0, last: x.d }; o.count++; if (x.d > o.last) o.last = x.d; out.set(k, o); }
+  return [...out.values()].filter(o => { const l = stats.get(o.skill)?.list.filter(a => a.d >= o.last).slice(-3) || []; return !(l.length === 3 && l.every(a => a.ok)); }).sort((a, b) => a.last < b.last ? 1 : a.last > b.last ? -1 : b.count - a.count);
+}
+// What the next packets should fix: newest paper misses first, then the practice test.
+export const focus = (store, count = 6) => [...new Set([...paperMisses(store).map(x => x.skill), ...fixList(store).filter(f => !f.fixed).map(f => f.skill)])].slice(0, count);
+
+// How ready he is for April, unit by unit. Online practice counts first. With little practice, the test marks speak.
+export function readiness(store, units = UNITS) {
+  const stats = allStats(store), m = marks(store), missed = new Set(paperMisses(store).map(x => x.skill)), seen = new Map();
+  for (const q of QUESTIONS) { const mark = m.get(q.n); if (mark) for (const k of q.skills) { const o = seen.get(k) || { got: 0, of: 0 }; o.got += mark.score; o.of += q.points; seen.set(k, o); } }
+  const of = id => { const st = stats.get(id), t = seen.get(id), p = t ? t.got / t.of : null; const state = st.count >= 5 ? { strong: 'ready', growing: 'close', needs: 'work' }[st.state] : p == null ? 'unknown' : p >= .85 ? 'ready' : p >= .6 ? 'close' : 'work'; return { id, state: state === 'ready' && missed.has(id) ? 'close' : state, count: st.count, test: p }; };
+  return units.map(u => { const skills = u.skills.map(of), n = s => skills.filter(k => k.state === s).length, x = (n('ready') + n('close') * .5) / skills.length; return { ...u, skills, ready: n('ready'), x, done: skills.every(k => k.state === 'ready') }; });
+}
+
 // Chooses the next question for the daily practice.
 export function nextSkill(store, { recent = [], random = Math.random, date = dateOf() } = {}) {
-  const s = settings(store), stats = allStats(store), fix = fixList(store).filter(f => !f.fixed).map(f => f.skill), now = weekNow(s, date), course = phase(s, date) === 'course';
-  const week = course && now ? weekSkills(now.week) : [], done = course && now ? WEEKS.slice(0, now.week - 1).flatMap(w => weekSkills(w.n)) : [];
+  const s = settings(store), stats = allStats(store), fix = focus(store, 12), now = weekNow(s, date), course = phase(s, date) === 'course';
+  // Practice follows the packets: this week's topics up to today, then old skills this week brings back, then everything taught before.
+  const w = course && now ? courseWeek(now.week) : null, days = w ? Array.from({ length: now.day + 1 }, (_, i) => dayTopic(w, i).skills) : [], week = [...new Set(days.flat())], done = w ? [...w.recap, ...taughtBy(now.week - 1)] : [];
   const nextPart = PARTS.find(p => !s.partsDone.includes(p.n)), coming = course || !nextPart ? [] : [...new Set(QUESTIONS.filter(q => q.part === nextPart.n).flatMap(q => q.skills))];
   const seen = SKILLS.filter(k => stats.get(k.id).count).map(k => k.id);
-  const groups = course ? [[week, 6], [fix, 1.5], [[...new Set([...done, ...seen])], 2.5]] : [[fix, 5], [coming, 2.5], [seen, 2.5]];
+  const groups = course ? [[week, 5], [fix, 2.5], [[...new Set([...done, ...seen])], 2.5]] : [[fix, 5], [coming, 2.5], [seen, 2.5]];
   const open = groups.map(([list, w]) => [list.filter(k => !recent.slice(-2).includes(k)), w]).filter(([l]) => l.length);
   if (!open.length) open.push([SKILLS.map(k => k.id), 1]);
   let x = random() * open.reduce((n, g) => n + g[1], 0), group = open[0][0]; for (const [l, w] of open) { if ((x -= w) <= 0) { group = l; break; } }
