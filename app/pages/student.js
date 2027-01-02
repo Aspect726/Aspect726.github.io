@@ -58,9 +58,9 @@ function handIn(ctx, p) {
   dialog(`${p.name} packet`, h('div.stack', h('p', 'Check these four things on your paper first.'), C.map((t, i) => check(t, false, v => { on[i] = v; }))), close => [btn('Hand it in', async () => { if (!on.every(Boolean)) { toast('Check all four first. Look back at your paper.'); return; } await finish(ctx.store, p); close(); sound.right(4); confetti(60); ctx.sync?.now(); ctx.redraw(); }, 'go'), btn('Not yet', close)]);
 }
 function thisWeek(ctx, now) {
-  const w = week(now.week), d = now.day, t = dayTopic(w, d), skills = t.skills.length ? t.skills : [...new Set(w.lessons.flatMap(l => l.skills))], row = weekRow(ctx.store, w);
+  const w = week(now.week), d = now.day, t = dayTopic(w, d), skills = t.skills.length ? t.skills : [...new Set(w.lessons.flatMap(l => l.skills))];
   return h('div.stack', h('h2', `Week ${w.n}: ${w.title}`), h('p.soft', m(w.goal)), h('ul.list', d < 2 && h('li', h('div.item', icon('book'), h('span.grow', h('b', `Today’s lesson: ${t.title}`), h('span.soft', 'With your tutor')))), d === w.test && h('li', h('div.item', icon('test'), h('span.grow', h('b', t.title), h('span.soft', 'On paper, on your own')))),
-    skills.slice(0, 6).map(k => h('li', h('a.item', { href: `#/skill/${k}` }, icon('practice'), h('span.grow', h('b', skillName(k)), h('span.soft', 'Lesson and practice')), stateTag(allStats(ctx.store).get(k).state)))), row.slides && h('li', h('a.item', { href: row.slides, target: '_blank', rel: 'noopener' }, icon('show'), h('span.grow', h('b', 'Lesson slides')), icon('right')))));
+    skills.slice(0, 6).map(k => h('li', h('a.item', { href: `#/skill/${k}` }, icon('practice'), h('span.grow', h('b', skillName(k)), h('span.soft', 'Lesson and practice')), stateTag(allStats(ctx.store).get(k).state))))));
 }
 export function testPage(ctx, tab) {
   const s = settings(ctx.store), r = testReport(ctx.store), shared = s.shareReport && r.count, next = PARTS.find(p => !s.partsDone.includes(p.n)), view = tab || (shared ? 'report' : 'plan');
